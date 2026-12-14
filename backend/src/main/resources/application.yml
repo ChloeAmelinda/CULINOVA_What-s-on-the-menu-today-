@@ -1,0 +1,65 @@
+server:
+  port: ${SERVER_PORT:8090}
+
+spring:
+  application:
+    name: culinova-backend
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  datasource:
+    url: jdbc:postgresql://localhost:5432/culinova_db
+    username: culinova_user
+    password: culinova_password
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+  mail:
+    # Để trống MAIL_HOST => chế độ DEV: OTP được in ra log backend
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+app:
+  jwt:
+    # BẮT BUỘC đặt JWT_SECRET (>= 32 ký tự) ở môi trường thật; giá trị dưới đây chỉ dùng DEV
+    secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me-0123456789}
+    access-minutes: 30
+    refresh-days: 7
+  mail:
+    from: ${MAIL_FROM:no-reply@culinova.local}
+  otp:
+    # CHỈ dùng khi DEV và chưa cấu hình SMTP: trả mã OTP trong response để hiển thị trên UI.
+    # Tự vô hiệu khi đã có MAIL_HOST. Production: đặt OTP_DEV_ECHO=false.
+    dev-echo: ${OTP_DEV_ECHO:true}
+  google:
+    # Client ID (Web) từ Google Cloud Console; để trống = tắt đăng nhập Google
+    client-id: ${GOOGLE_CLIENT_ID:}
+  currency:
+    sync-enabled: ${CURRENCY_SYNC_ENABLED:true}
+    sync-cron: "0 0 */6 * * *"
+    api-key: ${EXCHANGE_RATE_API_KEY:}
+  upload:
+    dir: ${UPLOAD_DIR:uploads}
+  admin:
+    seed-enabled: ${ADMIN_SEED_ENABLED:true}
+    email: ${ADMIN_EMAIL:admin@culinova.vn}
+    password: ${ADMIN_PASSWORD:Admin@123456}
+  ai:
+    # Tùy chọn: đặt GEMINI_API_KEY để dùng Gemini 2.0 Flash; để trống sẽ chạy Culinova Smart Rules nội bộ
+    gemini-api-key: ${GEMINI_API_KEY:}
+  cors:
+    allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+

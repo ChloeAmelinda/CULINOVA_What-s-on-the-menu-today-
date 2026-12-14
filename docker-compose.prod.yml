@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: culinova_prod_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-culinova_db}
+      POSTGRES_USER: ${POSTGRES_USER:-culinova_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-culinova_password}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - culinova_prod_pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - ./seed_data.sql:/docker-entrypoint-initdb.d/02_seed_data.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-culinova_user} -d ${POSTGRES_DB:-culinova_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: culinova_prod_backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8090
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-culinova_db}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-culinova_user}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-culinova_password}
+      JWT_SECRET: ${JWT_SECRET}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@culinova.vn}
+      OTP_DEV_ECHO: ${OTP_DEV_ECHO:-false}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      EXCHANGE_RATE_API_KEY: ${EXCHANGE_RATE_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@culinova.vn}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123456}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - culinova_prod_uploads:/app/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: culinova_prod_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-8088}:80"
+
+volumes:
+  culinova_prod_pgdata:
+  culinova_prod_uploads:
+

@@ -1,0 +1,24 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: culinova_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: culinova_db
+      POSTGRES_USER: culinova_user
+      POSTGRES_PASSWORD: culinova_password
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "5432:5432"
+    volumes:
+      - culinova_pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U culinova_user -d culinova_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  culinova_pgdata:
+

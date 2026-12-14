@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Culinova – Demo chọn tone màu</title>
+<style>
+:root{--ink:#0F172A;--bg:#FFFFFF;--surface:#FFFFFF;--soft:#F8FAFC;--line:#E2E8F0;--muted:#64748B;
+--primary:#F97316;--primary-ink:#0F172A;--primary-deep:#C2410C;--c2:#FACC15;--c3:#16A34A;--c4:#0EA5E9;
+--forbid:#BE123C;--forbid-bg:#FFE4E6;--warn:#6D28D9;--warn-bg:#EDE9FE;--border:2px solid var(--ink);--shadow:3px 3px 0 var(--ink);--radius:16px;--wheel1:#FACC15;--wheel2:#F97316;--wheel3:#16A34A;--wheel4:#0EA5E9}
+[data-theme=A]{--ink:#14532D;--soft:#F0FDF4;--line:#BBF7D0;--primary:#15803D;--primary-ink:#fff;--primary-deep:#15803D;--c2:#F97316;--c3:#15803D;--c4:#0EA5E9;--wheel1:#15803D;--wheel2:#F97316;--wheel3:#86EFAC;--wheel4:#FDBA74;--border:1px solid var(--line);--shadow:0 1px 3px rgba(0,0,0,.12);--radius:12px}
+[data-theme=B]{--ink:#292524;--soft:#FAFAF9;--line:#E7E5E4;--primary:#C2410C;--primary-ink:#fff;--primary-deep:#C2410C;--c2:#0F766E;--c3:#0F766E;--c4:#0F766E;--wheel1:#C2410C;--wheel2:#0F766E;--wheel3:#FDBA74;--wheel4:#99F6E4;--warn:#A16207;--warn-bg:#FEF3C7;--border:1px solid var(--line);--shadow:0 1px 3px rgba(0,0,0,.12);--radius:12px}
+[data-theme=C]{--ink:#134E4A;--soft:#F0FDFA;--line:#CCFBF1;--primary:#0F766E;--primary-ink:#fff;--primary-deep:#0F766E;--c2:#F59E0B;--c3:#0F766E;--c4:#FB7185;--wheel1:#0F766E;--wheel2:#F59E0B;--wheel3:#5EEAD4;--wheel4:#FB7185;--border:1px solid var(--line);--shadow:0 1px 3px rgba(0,0,0,.12);--radius:12px}
+body.nosticker{--border:1px solid var(--line);--shadow:none}
+body.amber{--warn:#92400E;--warn-bg:#FEF3C7}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.bar{position:sticky;top:0;z-index:5;background:#0F172A;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.bar b{margin-right:6px}.bar button,.bar label{font:inherit}
+.tab{border:1px solid #475569;background:transparent;color:#fff;border-radius:999px;padding:6px 14px;cursor:pointer}
+.tab.on{background:#fff;color:#0F172A;font-weight:700}
+.bar label{margin-left:10px;display:flex;gap:4px;align-items:center}
+header.h{display:flex;justify-content:space-between;align-items:center;padding:12px 24px;border-bottom:var(--border);background:var(--surface)}
+.logo{font-weight:900;font-size:22px;letter-spacing:-.5px}.logo i{font-style:normal;background:var(--c2);padding:0 6px;border-radius:8px}
+nav{display:flex;gap:16px;align-items:center;font-weight:600;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:24px;display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.box{background:var(--surface);border:var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.box h3{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.btn{font:inherit;font-weight:700;border:var(--border);border-radius:12px;padding:10px 16px;cursor:pointer;box-shadow:var(--shadow);transition:.1s}
+.btn:hover{transform:translate(-1px,-1px)}.btn:active{transform:translate(2px,2px);box-shadow:none}
+.btn.p{background:var(--primary);color:var(--primary-ink)}.btn.y{background:var(--c2);color:#0F172A}.btn.g{background:var(--c3);color:#fff}.btn.full{width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--soft)}
+.chip.cook{background:var(--c3);color:#fff;border:0}.chip.out{background:var(--c4);color:#0F172A;border:0}
+.badge{display:inline-flex;gap:4px;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:700}
+.forbid{background:var(--forbid-bg);color:var(--forbid);border:1px solid var(--forbid)}
+.warn{background:var(--warn-bg);color:var(--warn);border:1px dashed var(--warn)}
+.img{height:110px;border-radius:12px;background:linear-gradient(135deg,var(--c2),var(--primary));display:grid;place-items:center;font-size:44px}
+.price{font-weight:800;color:var(--primary-deep);font-size:20px}
+input{font:inherit;width:100%;padding:10px 12px;border:var(--border);border-radius:12px;margin:4px 0 12px;background:var(--soft)}
+.otp{display:flex;gap:8px;margin:8px 0 12px}.otp span{flex:1;height:48px;display:grid;place-items:center;border:var(--border);border-radius:12px;font-weight:800;font-size:20px;background:var(--soft)}
+.otp span.f{background:var(--c2);color:#0F172A}
+.wheel{width:180px;height:180px;border-radius:50%;margin:8px auto;border:var(--border);position:relative;transition:transform 2.5s cubic-bezier(.2,.8,.2,1);background:conic-gradient(var(--wheel1) 0 25%,var(--wheel2) 0 50%,var(--wheel3) 0 75%,var(--wheel4) 0)}
+.pin{width:0;height:0;margin:0 auto -14px;position:relative;z-index:2;border-left:12px solid transparent;border-right:12px solid transparent;border-top:24px solid var(--ink)}
+.sw{display:flex;gap:6px;flex-wrap:wrap}.sw div{width:56px;font-size:10px;text-align:center}.sw i{display:block;height:34px;border-radius:8px;border:1px solid #0002;margin-bottom:2px}
+.center{text-align:center}
+</style>
+</head>
+<body data-theme="D">
+<div class="bar">
+  <b>🎨 Chọn tone:</b>
+  <button class="tab on" data-t="D">D – Sunny Zest</button>
+  <button class="tab" data-t="A">A – Fresh Herb</button>
+  <button class="tab" data-t="B">B – Warm Saffron</button>
+  <button class="tab" data-t="C">C – Calm Teal</button>
+  <label><input type="checkbox" id="stk" checked style="width:auto;margin:0"> Sticker (viền đậm + bóng)</label>
+  <label><input type="checkbox" id="amb" style="width:auto;margin:0"> WARNING nâu hổ phách (thay tím)</label>
+</div>
+
+<header class="h">
+  <div class="logo">CULI<i>NOVA</i></div>
+  <nav><span>Khám phá</span><span>Vòng quay</span><span>Đóng góp</span><select><option>VNĐ ₫</option><option>USD $</option><option>JPY ¥</option><option>KRW ₩</option></select><button class="btn p">Đăng nhập</button></nav>
+</header>
+
+<main>
+  <section class="box">
+    <h3>Thẻ món ăn</h3>
+    <div class="img">🍜</div>
+    <h2 style="margin:10px 0 0">Phở bò tái</h2>
+    <div class="chips"><span class="chip cook">Tự nấu</span><span class="chip out">Ăn ngoài</span><span class="chip">Việt Nam</span></div>
+    <div class="price">45.000 ₫</div>
+    <div class="chips"><span class="badge warn">⚠ Gout: hạn chế</span></div>
+    <button class="btn p full">Xem công thức</button>
+  </section>
+
+  <section class="box">
+    <h3>Thẻ có dị ứng</h3>
+    <div class="img" style="filter:grayscale(.4)">🦐</div>
+    <h2 style="margin:10px 0 0">Bún tôm</h2>
+    <div class="chips"><span class="badge forbid">⛔ Dị ứng hải sản</span></div>
+    <div class="price">38.000 ₫</div>
+    <button class="btn full" disabled style="background:#E2E8F0;color:#64748B;cursor:not-allowed">Không phù hợp</button>
+  </section>
+
+  <section class="box center">
+    <h3>Vòng quay Random</h3>
+    <div class="pin"></div><div class="wheel" id="wheel"></div>
+    <button class="btn y" id="spin">🎲 Quay ngay!</button>
+  </section>
+
+  <section class="box">
+    <h3>Đăng nhập</h3>
+    <label>Email</label><input placeholder="ban@email.com">
+    <label>Mật khẩu</label><input type="password" placeholder="••••••••">
+    <button class="btn p full">Đăng nhập</button>
+    <p style="font-size:13px;color:var(--muted)">Chưa có tài khoản? <b style="color:var(--primary-deep)">Đăng ký</b></p>
+  </section>
+
+  <section class="box">
+    <h3>Xác thực OTP</h3>
+    <p style="margin:0;font-size:14px">Mã 6 số đã gửi tới <b>ban@email.com</b></p>
+    <div class="otp"><span>4</span><span>8</span><span>1</span><span class="f">_</span><span>_</span><span>_</span></div>
+    <button class="btn g full">Xác nhận</button>
+    <p style="font-size:13px;color:var(--muted)">Hết hạn sau 04:32 · Gửi lại sau 45s (còn 4/5 lượt hôm nay)</p>
+  </section>
+
+  <section class="box">
+    <h3>Bảng màu đang chọn</h3>
+    <div class="sw" id="sw"></div>
+    <p style="font-size:13px;color:var(--muted)">Chọn tone ở thanh đen phía trên, bật/tắt sticker và màu cảnh báo để so sánh.</p>
+  </section>
+</main>
+
+<script>
+const tabs=document.querySelectorAll('.tab');
+const vars=['--primary','--c2','--c3','--c4','--forbid','--warn','--ink'];
+function sw(){const cs=getComputedStyle(document.body);document.getElementById('sw').innerHTML=vars.map(v=>{const c=cs.getPropertyValue(v).trim();return `<div><i style="background:${c}"></i>${c}</div>`}).join('')}
+tabs.forEach(t=>t.onclick=()=>{tabs.forEach(x=>x.classList.remove('on'));t.classList.add('on');document.body.dataset.theme=t.dataset.t;sw()});
+document.getElementById('stk').onchange=e=>document.body.classList.toggle('nosticker',!e.target.checked);
+document.getElementById('amb').onchange=e=>document.body.classList.toggle('amber',e.target.checked);
+let deg=0;document.getElementById('spin').onclick=()=>{deg+=1440+Math.random()*360;document.getElementById('wheel').style.transform=`rotate(${deg}deg)`};
+sw();
+</script>
+</body>
+</html>
+

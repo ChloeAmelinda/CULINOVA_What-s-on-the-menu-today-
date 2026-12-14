@@ -1,0 +1,358 @@
+{
+  "info": {
+    "name": "Culinova MVP — Full 14+ REST API Collection (SRS v3.1)",
+    "description": "Bộ kiểm thử đầy đủ 14 REST API cốt lõi (SRS Mục 10) + CRUD Nguyên liệu Admin + Upload ảnh + Trợ lý AI cho nền tảng Culinova.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8090/api/v1" },
+    { "key": "userToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "testEmail", "value": "postman.user@example.com" },
+    { "key": "devOtp", "value": "" },
+    { "key": "createdDishId", "value": "" },
+    { "key": "createdReportId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth & Tài khoản (US-06, BR-06)",
+      "item": [
+        {
+          "name": "01. POST /auth/register — Đăng ký & nhận OTP 6 số",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('Có giới hạn 5 lần/ngày', () => pm.expect(j.dailyLimit).to.eql(5));",
+                  "if (j.devOtp) pm.collectionVariables.set('devOtp', j.devOtp);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Postman User\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"Passw0rd!123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "02. POST /auth/verify-otp — Xác thực OTP & nhận JWT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('userToken', j.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/verify-otp",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"otp\": \"{{devOtp}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "03. POST /auth/google — Đăng nhập Google OAuth2",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/google",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idToken\": \"<GOOGLE_ID_TOKEN>\"\n}"
+            }
+          }
+        },
+        {
+          "name": "03b. POST /auth/login — Đăng nhập Admin (lấy adminToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin login 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.expect(j.user.role).to.eql('ADMIN');",
+                  "pm.collectionVariables.set('adminToken', j.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@culinova.vn\",\n  \"password\": \"Admin@123456\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Đa tiền tệ & Hồ sơ Sức khỏe (US-01, US-07)",
+      "item": [
+        {
+          "name": "04. GET /currencies/rates — Tỷ giá VNĐ/USD/JPY/KRW (cached)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 & < 500ms', () => { pm.response.to.have.status(200); pm.expect(pm.response.responseTime).to.be.below(500); });"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/currencies/rates" }
+        },
+        {
+          "name": "05a. PUT /users/me/health-profile — Lưu dị ứng & bệnh lý",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userToken}}" }
+            ],
+            "url": "{{baseUrl}}/users/me/health-profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allergyTagIds\": [1, 4],\n  \"conditionTagIds\": [9, 10]\n}"
+            }
+          }
+        },
+        {
+          "name": "05b. GET /users/me/health-profile — Đọc hồ sơ sức khỏe",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{baseUrl}}/users/me/health-profile"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Lọc Món ăn & Đồ uống, BR-08, Vòng quay, Shopping List",
+      "item": [
+        {
+          "name": "06a. GET /dishes — Lọc FOOD theo ngân sách & SQL NOT EXISTS dị ứng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 & < 500ms', () => { pm.response.to.have.status(200); pm.expect(pm.response.responseTime).to.be.below(500); });",
+                  "const j = pm.response.json();",
+                  "pm.test('0 món chứa dị ứng', () => j.dishes.forEach(d => pm.expect(d.healthStatus).to.not.eql('DANGER')));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/dishes?itemType=FOOD&maxBudgetVnd=50000&allergyTagIds=1&conditionTagIds=9" }
+        },
+        {
+          "name": "06b. GET /dishes (BR-08 & US-13) — Tìm DRINK chứa Sữa khi dị ứng Sữa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('Bật cảnh báo BR-08 + gợi ý DRINK thay thế', () => {",
+                  "  pm.expect(j.blockedMatches.length).to.be.above(0);",
+                  "  pm.expect(j.blockedMatches[0].alternatives.length).to.be.at.least(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/dishes?itemType=DRINK&search=Matcha&allergyTagIds=4" }
+        },
+        {
+          "name": "07. POST /dishes/random — Quay Random + Xử lý vượt budget & Bẻ lái",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/dishes/random",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemType\": \"FOOD\",\n  \"mode\": \"EAT_OUT\",\n  \"budgetVnd\": 35000,\n  \"allergyTagIds\": [1],\n  \"conditionTagIds\": [9]\n}"
+            }
+          }
+        },
+        {
+          "name": "08. POST /dishes/1/shopping-list — Tính Shopping List (BR-02)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/dishes/1/shopping-list",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownedIngredientIds\": [1]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Đóng góp UGC & Báo cáo vi phạm (US-08, US-09)",
+      "item": [
+        {
+          "name": "09. POST /dishes — Đăng đóng góp món mới (PENDING)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 PENDING', () => { pm.response.to.have.status(201); pm.expect(pm.response.json().status).to.eql('PENDING'); });",
+                  "pm.collectionVariables.set('createdDishId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userToken}}" }
+            ],
+            "url": "{{baseUrl}}/dishes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Trà Gừng Mật Ong Postman\",\n  \"itemType\": \"DRINK\",\n  \"cuisineType\": \"VIET\",\n  \"mode\": \"BOTH\",\n  \"eatOutMinPriceVnd\": 20000,\n  \"eatOutMaxPriceVnd\": 35000,\n  \"prepTimeMins\": 10,\n  \"instructions\": [\"Hãm trà ấm\", \"Thêm mật ong và thưởng thức\"],\n  \"ingredients\": [{ \"ingredientId\": 55, \"quantity\": 1, \"unit\": \"phần\", \"estimatedPriceVnd\": 12000 }],\n  \"allergenConfirmed\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "10. GET /dishes/check-duplicate — Kiểm tra trùng tên",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{baseUrl}}/dishes/check-duplicate?name=Phở"
+          }
+        },
+        {
+          "name": "11. POST /reports — Gửi báo cáo vi phạm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 OPEN', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('createdReportId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userToken}}" }
+            ],
+            "url": "{{baseUrl}}/reports",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dishId\": 1,\n  \"reason\": \"WRONG_PRICE\",\n  \"description\": \"Giá thịt bò tái thực tế đang cao hơn ước tính.\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Quản trị Admin & Trợ lý AI (US-10, US-11, US-12, BR-07)",
+      "item": [
+        {
+          "name": "12. GET /admin/dishes?status=PENDING — Hàng đợi duyệt bài",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/dishes?status=PENDING"
+          }
+        },
+        {
+          "name": "13. PATCH /admin/dishes/{{createdDishId}}/moderate — Duyệt / Từ chối (BR-07)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/admin/dishes/{{createdDishId}}/moderate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"REJECTED\",\n  \"rejectReason\": \"Giá nguyên liệu ước tính chưa hợp lý, vui lòng cập nhật lại.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "14. PATCH /admin/reports/{{createdReportId}} — Xử lý báo cáo vi phạm",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/admin/reports/{{createdReportId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DISMISSED\",\n  \"hideDish\": false,\n  \"lockAuthor\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "15. POST /admin/ingredients — Tạo nguyên liệu chuẩn",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/admin/ingredients",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hạt chia hữu cơ\",\n  \"category\": \"Đậu & Hạt\",\n  \"defaultUnit\": \"g\",\n  \"referencePriceVnd\": 12000,\n  \"healthTagIds\": [5]\n}"
+            }
+          }
+        },
+        {
+          "name": "16. POST /ai/assist — Trợ lý AI gợi ý theo ngân sách & thay thế gia vị",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/ai/assist",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"Trời mưa, còn 45k, có trứng và hành, không ăn hải sản\",\n  \"allergyTagIds\": [1],\n  \"conditionTagIds\": [11]\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
+
