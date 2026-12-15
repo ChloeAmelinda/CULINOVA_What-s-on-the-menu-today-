@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" fill="none">
+  <defs>
+    <linearGradient id="gBadge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22C55E"/>
+      <stop offset="100%" stop-color="#15803D"/>
+    </linearGradient>
+    <linearGradient id="pBadge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F8B8D0"/>
+      <stop offset="100%" stop-color="#F04491"/>
+    </linearGradient>
+    <filter id="bSh" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#590820" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <!-- Blank green starburst -->
+  <g transform="translate(180 200)" filter="url(#bSh)">
+    <path d="M0,-125 L26,-96 L64,-108 L74,-70 L112,-60 L100,-22 L125,0 L100,22 L112,60 L74,70 L64,108 L26,96 L0,125 L-26,96 L-64,108 L-74,70 L-112,60 L-100,22 L-125,0 L-100,-22 L-112,-60 L-74,-70 L-64,-108 L-26,-96 Z" fill="url(#gBadge)" stroke="#FFF8E9" stroke-width="6"/>
+  </g>
+  <!-- Blank hot pink pill sticker -->
+  <g transform="translate(460 150) rotate(-6)" filter="url(#bSh)">
+    <rect x="-110" y="-48" width="220" height="96" rx="48" fill="url(#pBadge)" stroke="#FFF8E9" stroke-width="6"/>
+  </g>
+  <!-- Blank pastel pink scalloped circle -->
+  <g transform="translate(650 245)" filter="url(#bSh)">
+    <circle cx="0" cy="0" r="82" fill="#F8B8D0" stroke="#FFF8E9" stroke-width="7"/>
+    <circle cx="0" cy="0" r="64" fill="none" stroke="#F04491" stroke-width="3" stroke-dasharray="8 8"/>
+  </g>
+</svg>
+

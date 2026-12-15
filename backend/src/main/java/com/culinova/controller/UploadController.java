@@ -1,6 +1,7 @@
 package com.culinova.controller;
 
 import com.culinova.exception.ApiException;
+import com.culinova.service.SupabaseStorageService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -28,13 +29,26 @@ public class UploadController {
     public record UploadResponse(String imageUrl, String filename, long sizeBytes) {}
 
     private final Path uploadDir;
+    private final SupabaseStorageService supabaseStorageService;
 
-    public UploadController(@Value("${app.upload.dir:uploads}") String dir) {
+    public UploadController(
+            @Value("${app.upload.dir:uploads}") String dir,
+            SupabaseStorageService supabaseStorageService) {
         this.uploadDir = Path.of(dir).toAbsolutePath().normalize();
+        this.supabaseStorageService = supabaseStorageService;
     }
 
     @PostMapping(value = "/dish-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public UploadResponse uploadDishImage(@RequestParam("file") MultipartFile file) {
+        return handleImageUpload(file, "dishes");
+    }
+
+    @PostMapping(value = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public UploadResponse uploadAvatar(@RequestParam("file") MultipartFile file) {
+        return handleImageUpload(file, "avatars");
+    }
+
+    private UploadResponse handleImageUpload(MultipartFile file, String folder) {
         if (file == null || file.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Vui lòng chọn tệp ảnh để tải lên.");
         }
@@ -47,8 +61,17 @@ public class UploadController {
             if (ext == null) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Chỉ hỗ trợ định dạng ảnh JPG, PNG hoặc WebP hợp lệ.");
             }
-            Files.createDirectories(uploadDir);
             String filename = UUID.randomUUID() + "." + ext;
+
+            // Ưu tiên đẩy lên Supabase Storage (culinova-media) nếu đã cấu hình SUPABASE_URL & SUPABASE_SERVICE_KEY
+            if (supabaseStorageService != null && supabaseStorageService.isConfigured()) {
+                String publicUrl = supabaseStorageService.uploadPublicObject(
+                        folder, filename, bytes, contentTypeForExt(ext));
+                return new UploadResponse(publicUrl, filename, bytes.length);
+            }
+
+            // Fallback local disk cho môi trường phát triển cục bộ
+            Files.createDirectories(uploadDir);
             Path target = uploadDir.resolve(filename).normalize();
             if (!target.startsWith(uploadDir)) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Tên tệp không hợp lệ.");
@@ -83,6 +106,14 @@ public class UploadController {
         }
     }
 
+    private String contentTypeForExt(String ext) {
+        return switch (ext) {
+            case "png" -> MediaType.IMAGE_PNG_VALUE;
+            case "webp" -> "image/webp";
+            default -> MediaType.IMAGE_JPEG_VALUE;
+        };
+    }
+
     /** Kiểm tra magic bytes thực sự của ảnh JPG / PNG / WebP để chống tệp giả mạo. */
     private String detectImageExtension(byte[] b) {
         if (b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) {
@@ -99,4 +130,3 @@ public class UploadController {
         return null;
     }
 }
-

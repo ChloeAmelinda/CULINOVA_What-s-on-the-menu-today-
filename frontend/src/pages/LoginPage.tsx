@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
-import { authApi, toApiError, type AuthResponse } from '../api/client';
+import { authApi, getHomeRouteForRole, toApiError, type AuthResponse } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { GoogleButton } from '../components/GoogleButton';
 
@@ -17,11 +17,12 @@ export function LoginPage() {
 
   const onGoogle = (r: AuthResponse) => {
     setSession(r);
+    const target = getHomeRouteForRole(r.user.role);
     if (r.linked) {
       setNotice('Đã tự động liên kết Google với tài khoản Culinova có cùng email của bạn.');
-      setTimeout(() => navigate('/'), 1800);
+      setTimeout(() => navigate(target, { replace: true }), 1800);
     } else {
-      navigate('/');
+      navigate(target, { replace: true });
     }
   };
 
@@ -32,8 +33,9 @@ export function LoginPage() {
     if (!password) return setError('Vui lòng nhập mật khẩu.');
     setBusy(true);
     try {
-      setSession(await authApi.login({ email: email.trim(), password }));
-      navigate('/');
+      const res = await authApi.login({ email: email.trim(), password });
+      setSession(res);
+      navigate(getHomeRouteForRole(res.user.role), { replace: true });
     } catch (err) {
       const ae = toApiError(err);
       if (ae.code === 'EMAIL_NOT_VERIFIED') {

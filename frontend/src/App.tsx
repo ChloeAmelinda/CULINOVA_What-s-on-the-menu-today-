@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { HeartPulse, LogOut, Menu, ShieldCheck, User as UserIcon, X } from 'lucide-react';
+import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { HeartPulse, LogOut, Menu, User as UserIcon, X } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import type { CurrencyCode } from './types/culinova';
 import { HomePage } from './pages/HomePage';
@@ -152,7 +152,10 @@ function PageContent() {
             <Route path="/verify-otp" element={<VerifyOtpPage />} />
             <Route path="/contribute" element={<ContributePage />} />
             <Route path="/ai-assistant" element={<AiAssistantPage />} />
+            <Route path="/admin" element={<AdminModerationPage />} />
+            <Route path="/admin/dashboard" element={<AdminModerationPage />} />
             <Route path="/admin/moderation" element={<AdminModerationPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </motion.div>
       </AnimatePresence>
@@ -168,6 +171,18 @@ function AppShell() {
   const { activeCount } = useHealthProfile();
   const { currentTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Tách biệt hoàn toàn giao diện ADMIN khỏi Guest/User: không Navbar người dùng, không AI, không HolidayBackground, không Footer công khai
+  if (user?.role === 'ADMIN') {
+    return (
+      <Routes>
+        <Route path="/admin/dashboard" element={<AdminModerationPage />} />
+        <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="/admin/moderation" element={<AdminModerationPage />} />
+        <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
+      </Routes>
+    );
+  }
 
   return (
     <div
@@ -206,13 +221,6 @@ function AppShell() {
               <NavTab to="/explore">Khám phá</NavTab>
               <NavTab to="/random">Vòng quay</NavTab>
               <NavTab to="/contribute">Đóng góp</NavTab>
-              {user?.role === 'ADMIN' && (
-                <NavTab to="/admin/moderation">
-                  <span className="inline-flex items-center gap-1">
-                    <ShieldCheck className="h-3.5 w-3.5 text-badge-teal" /> Duyệt
-                  </span>
-                </NavTab>
-              )}
             </nav>
           </div>
 
@@ -270,11 +278,6 @@ function AppShell() {
               <NavTab to="/random" onClick={() => setMobileMenuOpen(false)}>Vòng quay</NavTab>
               <NavTab to="/contribute" onClick={() => setMobileMenuOpen(false)}>Đóng góp</NavTab>
               <NavTab to="/profile" onClick={() => setMobileMenuOpen(false)}>Hồ sơ</NavTab>
-              {user?.role === 'ADMIN' && (
-                <NavTab to="/admin/moderation" onClick={() => setMobileMenuOpen(false)}>
-                  Kiểm duyệt
-                </NavTab>
-              )}
             </nav>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand-border pt-2.5">
               <select

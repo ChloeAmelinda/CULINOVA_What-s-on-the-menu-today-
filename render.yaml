@@ -1,0 +1,63 @@
+# ============================================================================
+# Render Blueprint — Tự động build & deploy Culinova Backend 24/7 từ nhánh main
+# Cách dùng: Render Dashboard -> New -> Blueprint -> chọn repo GitHub của bạn
+# ============================================================================
+services:
+  - type: web
+    name: culinova-backend
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "8090"
+      - key: JPA_DDL_AUTO
+        value: validate
+      - key: OTP_DEV_ECHO
+        value: "false"
+      - key: ADMIN_SEED_ENABLED
+        value: "false"
+      - key: SUPABASE_STORAGE_BUCKET
+        value: culinova-media
+
+      # --- Nhập giá trị bí mật trực tiếp trên Render Dashboard (sync: false) ---
+      - key: SUPABASE_DB_URL
+        sync: false
+      - key: SUPABASE_DB_USER
+        sync: false
+      - key: SUPABASE_DB_PASSWORD
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: MAIL_HOST
+        value: smtp.gmail.com
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: EXCHANGE_RATE_API_KEY
+        sync: false
+

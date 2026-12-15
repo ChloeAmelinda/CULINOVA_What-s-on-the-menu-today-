@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, "Segoe UI", sans-serif;
+
+  --color-burgundy: #590820;
+  --color-burgundy-deep: #3B0414;
+  --color-hot-pink: #F04491;
+  --color-pastel-pink: #F8B8D0;
+  --color-vibrant-green: #18A83E;
+  --color-forest-ink: #14433D;
+  --color-cream: #FFF8E9;
+  --color-cream-soft: #FFFDF7;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #590820;
+  color: #14433D;
+  font-family: var(--font-sans);
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+}
+
+/* 3D Perspective utilities for Gift Box & Tilt Cards */
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+/* Scalloped starburst promotional badge */
+.starburst-badge {
+  clip-path: polygon(
+    50% 0%, 61% 8%, 75% 6%, 82% 18%, 94% 25%, 92% 39%, 100% 50%, 92% 61%, 94% 75%,
+    82% 82%, 75% 94%, 61% 92%, 50% 100%, 39% 92%, 25% 94%, 18% 82%, 6% 75%, 8% 61%,
+    0% 50%, 8% 39%, 6% 25%, 18% 18%, 25% 6%, 39% 8%
+  );
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(3deg); }
+}
+
+@keyframes float-reverse {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(10px) rotate(-4deg); }
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sparkle-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+@keyframes wave-slide {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-float-slow {
+  animation: float-slow 5.5s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: float-reverse 6.2s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spin-slow 18s linear infinite;
+}
+
+.animate-sparkle {
+  animation: sparkle-pulse 2.8s ease-in-out infinite;
+}
+
+.animate-wave-slide {
+  animation: wave-slide 16s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-reverse,
+  .animate-spin-slow,
+  .animate-sparkle,
+  .animate-wave-slide {
+    animation: none !important;
+  }
+}
+

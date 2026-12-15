@@ -13,6 +13,8 @@ public interface DishIngredientRepository extends JpaRepository<DishIngredient, 
 
     boolean existsByIngredientId(Long ingredientId);
 
+    void deleteByDishId(Long dishId);
+
     /** Lấy toàn bộ nhãn sức khỏe gắn với nguyên liệu của một tập món ăn trong 1 truy vấn duy nhất. */
     @Query(value = """
             SELECT di.dish_id, ht.id AS tag_id, ht.name AS tag_name,

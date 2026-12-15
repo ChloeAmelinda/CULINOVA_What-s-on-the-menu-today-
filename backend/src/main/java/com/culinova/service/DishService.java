@@ -40,7 +40,10 @@ public class DishService {
             BigDecimal eatOutMaxPriceVnd,
             Integer prepTimeMins,
             boolean representative,
+            Long authorId,
             String authorName,
+            BigDecimal avgRating,
+            Integer reviewCount,
             String healthStatus, // SAFE | WARN | DANGER
             List<HealthWarningDto> allergenWarnings,
             List<HealthWarningDto> conditionWarnings
@@ -511,6 +514,10 @@ public class DishService {
                 ? dish.getAuthor().getFullName()
                 : "Culinova";
 
+        Long authorId = dish.getAuthor() != null ? dish.getAuthor().getId() : null;
+        BigDecimal avgRating = dish.getAvgRating() != null ? dish.getAvgRating() : BigDecimal.ZERO;
+        Integer reviewCount = dish.getReviewCount() != null ? dish.getReviewCount() : 0;
+
         return new DishCardDto(
                 dish.getId(),
                 dish.getName(),
@@ -523,7 +530,10 @@ public class DishService {
                 dish.getEatOutMaxPriceVnd(),
                 dish.getPrepTimeMins(),
                 dish.isRepresentative(),
+                authorId,
                 authorName,
+                avgRating,
+                reviewCount,
                 healthStatus,
                 allergenWarnings,
                 conditionWarnings

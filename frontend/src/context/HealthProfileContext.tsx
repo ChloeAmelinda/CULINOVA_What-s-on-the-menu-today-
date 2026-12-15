@@ -68,15 +68,16 @@ export function HealthProfileProvider({ children }: { children: ReactNode }) {
       });
   }, []);
 
-  // Tải danh mục 12 nhãn sức khỏe (cached phía backend)
+  // Tải danh mục 12 nhãn sức khỏe (chỉ cho Guest/User; ADMIN dùng /admin/health-tags)
   useEffect(() => {
+    if (authLoading || user?.role === 'ADMIN') return;
     reloadCatalog();
-  }, [reloadCatalog]);
+  }, [reloadCatalog, authLoading, user?.role]);
 
-  // Tải hồ sơ sức khỏe theo trạng thái đăng nhập (DB cho User, localStorage cho Guest)
+  // Tải hồ sơ sức khỏe theo trạng thái đăng nhập (DB cho USER, localStorage cho Guest, bỏ qua cho ADMIN)
   useEffect(() => {
     if (authLoading) return;
-    if (user) {
+    if (user && user.role === 'USER') {
       setLoading(true);
       healthApi
         .getMyProfile()
@@ -86,10 +87,14 @@ export function HealthProfileProvider({ children }: { children: ReactNode }) {
         })
         .catch(() => {})
         .finally(() => setLoading(false));
-    } else {
+    } else if (!user) {
       const guest = readGuestProfile();
       setAllergyTagIds(guest.allergyTagIds);
       setConditionTagIds(guest.conditionTagIds);
+      setLoading(false);
+    } else {
+      setAllergyTagIds([]);
+      setConditionTagIds([]);
       setLoading(false);
     }
   }, [user, authLoading]);

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <radialGradient id="magicGlow" cx="50%" cy="42%" r="44%">
+      <stop offset="0%" stop-color="#D9F99D" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#18A83E" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#18A83E" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="pinkStripes" width="44" height="44" patternUnits="userSpaceOnUse">
+      <rect width="44" height="44" fill="#F04491"/>
+      <rect width="20" height="44" fill="#F8B8D0"/>
+    </pattern>
+    <linearGradient id="boxShade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#590820" stop-opacity="0.32"/>
+    </linearGradient>
+    <linearGradient id="ribbonGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#15803D"/>
+      <stop offset="50%" stop-color="#22C55E"/>
+      <stop offset="100%" stop-color="#15803D"/>
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#2A0310" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <!-- Magical interior glow -->
+  <ellipse cx="300" cy="245" rx="210" ry="150" fill="url(#magicGlow)"/>
+  <!-- Open tilted lid behind -->
+  <g transform="translate(300 185) rotate(-13) translate(-300 -185)" filter="url(#softShadow)">
+    <rect x="128" y="135" width="344" height="62" rx="18" fill="url(#pinkStripes)"/>
+    <rect x="128" y="135" width="344" height="62" rx="18" fill="url(#boxShade)"/>
+    <rect x="270" y="135" width="60" height="62" fill="url(#ribbonGrad)"/>
+    <!-- Glossy green 3D bow loops -->
+    <ellipse cx="268" cy="116" rx="44" ry="28" transform="rotate(-20 268 116)" fill="#18A83E" stroke="#14532D" stroke-width="4"/>
+    <ellipse cx="332" cy="116" rx="44" ry="28" transform="rotate(20 332 116)" fill="#22C55E" stroke="#14532D" stroke-width="4"/>
+    <circle cx="300" cy="128" r="18" fill="#15803D"/>
+  </g>
+  <!-- Box interior cavity -->
+  <ellipse cx="300" cy="264" rx="160" ry="24" fill="#3B0414"/>
+  <ellipse cx="300" cy="264" rx="140" ry="18" fill="#A6EC62" opacity="0.65"/>
+  <!-- Main glossy box body -->
+  <g filter="url(#softShadow)">
+    <rect x="132" y="264" width="336" height="252" rx="26" fill="url(#pinkStripes)"/>
+    <rect x="132" y="264" width="336" height="252" rx="26" fill="url(#boxShade)"/>
+    <rect x="132" y="264" width="336" height="14" rx="7" fill="#FFF8E9" opacity="0.55"/>
+    <rect x="270" y="264" width="60" height="252" fill="url(#ribbonGrad)"/>
+  </g>
+</svg>
+

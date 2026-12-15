@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { authApi, toApiError, type AuthResponse } from '../api/client';
+import { GOOGLE_CLIENT_ID_ENV, authApi, toApiError, type AuthResponse } from '../api/client';
 
 interface GoogleCredentialResponse {
   credential: string;
@@ -51,12 +51,16 @@ export function GoogleButton({ onSuccess, onError }: Props) {
     let cancelled = false;
     (async () => {
       try {
-        const cfg = await authApi.googleConfig();
-        if (!cfg.enabled) return !cancelled && setState('disabled');
+        let clientId = GOOGLE_CLIENT_ID_ENV;
+        if (!clientId) {
+          const cfg = await authApi.googleConfig();
+          if (!cfg.enabled || !cfg.clientId) return !cancelled && setState('disabled');
+          clientId = cfg.clientId;
+        }
         await loadGsi();
         if (cancelled || !holder.current || !window.google) return;
         window.google.accounts.id.initialize({
-          client_id: cfg.clientId,
+          client_id: clientId,
           callback: async (resp) => {
             try {
               cb.current.onSuccess(await authApi.google(resp.credential));

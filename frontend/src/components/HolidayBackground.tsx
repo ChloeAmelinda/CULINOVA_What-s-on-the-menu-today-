@@ -30,7 +30,6 @@ const HOLIDAY_OPTIONS: readonly HolidayOptionMeta[] = [
   { id: 'default', emoji: '☀️', label: 'Ngày thường (Tắt lễ)', shortLabel: 'Ngày thường' },
 ];
 
-// Ngày mùng 1 Tết Nguyên Đán (YYYY-MM-DD) cho chu kỳ 2025-2030 để nhận diện chính xác hơn
 const LUNAR_NEW_YEAR_DATES: Record<number, string> = {
   2025: '2025-01-29',
   2026: '2026-02-17',
@@ -48,19 +47,11 @@ function detectHolidayByDate(date = new Date()): HolidayMode {
   const month = date.getMonth() + 1;
   const day = date.getDate();
 
-  // Giáng Sinh: 15/12 - 26/12
   if (month === 12 && day >= 15 && day <= 26) return 'christmas';
-
-  // Valentine: 10/02 - 15/02
   if (month === 2 && day >= 10 && day <= 15) return 'valentine';
-
-  // Halloween: 25/10 - 01/11
   if ((month === 10 && day >= 25) || (month === 11 && day === 1)) return 'halloween';
-
-  // Trung Thu: tháng 9
   if (month === 9) return 'mid-autumn';
 
-  // Tết Nguyên Đán: đối chiếu bảng mùng 1 Tết (từ -5 ngày đến +8 ngày) hoặc rơi vào tháng 1-2
   const lnyIso = LUNAR_NEW_YEAR_DATES[year];
   if (lnyIso) {
     const lnyDate = new Date(`${lnyIso}T00:00:00`);
@@ -91,171 +82,235 @@ interface Particle {
   y: number;
   vx: number;
   vy: number;
+  depth: number;
   size: number;
   alpha: number;
   rotation: number;
   vr: number;
   wobblePhase: number;
+  flipPhase: number;
   variant: number;
 }
 
 function createParticles(count: number, width: number, height: number, mode: HolidayMode): Particle[] {
   return Array.from({ length: count }, (_, idx) => {
-    const isUpward = mode === 'valentine';
-    const baseVy =
+    const depth = 0.55 + Math.random() * 0.85;
+    const upward = mode === 'valentine' || mode === 'mid-autumn';
+    const speedY =
       mode === 'christmas'
-        ? 0.45 + Math.random() * 0.65
+        ? (0.35 + Math.random() * 0.55) * depth
         : mode === 'lunar-new-year'
-          ? 0.55 + Math.random() * 0.7
+          ? (0.45 + Math.random() * 0.55) * depth
           : mode === 'valentine'
-            ? -(0.35 + Math.random() * 0.5)
-            : mode === 'halloween'
-              ? 0.25 + Math.random() * 0.4
-              : 0.1 + Math.random() * 0.2;
+            ? -(0.3 + Math.random() * 0.45) * depth
+            : mode === 'mid-autumn'
+              ? -(0.18 + Math.random() * 0.3) * depth
+              : (0.18 + Math.random() * 0.32) * depth;
 
     return {
       x: Math.random() * width,
       y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.45,
-      vy: isUpward ? baseVy : Math.abs(baseVy),
+      vx: (Math.random() - 0.5) * 0.38 * depth,
+      vy: upward ? -Math.abs(speedY) : Math.abs(speedY),
+      depth,
       size:
         mode === 'mid-autumn'
-          ? 2.2 + Math.random() * 2.8
+          ? (idx % 4 === 0 ? 9 : 3.2) * depth
           : mode === 'valentine'
-            ? 6 + Math.random() * 6
-            : 4 + Math.random() * 5.5,
-      alpha: 0.42 + Math.random() * 0.35,
+            ? (5.5 + Math.random() * 5.5) * depth
+            : (4 + Math.random() * 5.2) * depth,
+      alpha: (0.28 + Math.random() * 0.42) * Math.min(1, depth),
       rotation: Math.random() * Math.PI * 2,
-      vr: (Math.random() - 0.5) * 0.025,
+      vr: (Math.random() - 0.5) * 0.018,
       wobblePhase: Math.random() * Math.PI * 2 + idx,
-      variant: idx % 3,
+      flipPhase: Math.random() * Math.PI * 2,
+      variant: idx % 4,
     };
   });
+}
+
+function drawSixBranchSnowflake(ctx: CanvasRenderingContext2D, r: number) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const angle = (i * Math.PI) / 3;
+    const ex = Math.cos(angle) * r;
+    const ey = Math.sin(angle) * r;
+    ctx.moveTo(0, 0);
+    ctx.lineTo(ex, ey);
+    const bx = Math.cos(angle) * (r * 0.62);
+    const by = Math.sin(angle) * (r * 0.62);
+    const branch = r * 0.28;
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + Math.cos(angle + 0.6) * branch, by + Math.sin(angle + 0.6) * branch);
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + Math.cos(angle - 0.6) * branch, by + Math.sin(angle - 0.6) * branch);
+  }
+  ctx.stroke();
 }
 
 function drawParticle(ctx: CanvasRenderingContext2D, p: Particle, mode: HolidayMode, tick: number) {
   ctx.save();
   ctx.translate(p.x, p.y);
-  ctx.rotate(p.rotation);
 
   if (mode === 'christmas') {
-    ctx.globalAlpha = p.alpha + 0.15;
-    ctx.shadowColor = 'rgba(2, 132, 199, 0.45)';
-    ctx.shadowBlur = 6;
-    ctx.fillStyle = '#BAE6FD';
-    ctx.beginPath();
-    ctx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
-    ctx.fill();
-    // Chữ thập tinh thể tuyết nhỏ cho các hạt lớn
+    ctx.rotate(p.rotation);
+    ctx.globalAlpha = Math.min(0.85, p.alpha + 0.16);
     if (p.variant === 0) {
-      ctx.strokeStyle = '#E0F2FE';
-      ctx.lineWidth = 1.1;
-      const r = p.size * 0.78;
+      // Bông tuyết 6 nhánh tinh xảo màu xanh băng #BAE6FD có bóng mềm
+      ctx.strokeStyle = '#BAE6FD';
+      ctx.lineWidth = Math.max(1, p.size * 0.14);
+      ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(14, 165, 233, 0.45)';
+      ctx.shadowBlur = 5;
+      drawSixBranchSnowflake(ctx, p.size * 0.95);
+    } else {
+      // Hạt tuyết bokeh tròn đa tầng chiều sâu
+      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, p.size * 0.72);
+      grad.addColorStop(0, '#E0F2FE');
+      grad.addColorStop(0.55, '#BAE6FD');
+      grad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+      ctx.fillStyle = grad;
+      ctx.shadowColor = 'rgba(2, 132, 199, 0.3)';
+      ctx.shadowBlur = 4;
       ctx.beginPath();
-      ctx.moveTo(-r, 0);
-      ctx.lineTo(r, 0);
-      ctx.moveTo(0, -r);
-      ctx.lineTo(0, r);
-      ctx.stroke();
+      ctx.arc(0, 0, p.size * 0.72, 0, Math.PI * 2);
+      ctx.fill();
     }
   } else if (mode === 'lunar-new-year') {
-    ctx.globalAlpha = p.alpha + 0.1;
-    const isPeach = p.variant !== 2; // Hoa đào hồng phấn & hoa mai vàng
-    ctx.fillStyle = isPeach ? '#FDA4AF' : '#FACC15';
-    ctx.shadowColor = isPeach ? 'rgba(244, 63, 94, 0.2)' : 'rgba(234, 179, 8, 0.25)';
-    ctx.shadowBlur = 4;
-    for (let i = 0; i < 5; i++) {
-      ctx.save();
-      ctx.rotate((i * Math.PI * 2) / 5);
-      ctx.beginPath();
-      ctx.ellipse(0, -p.size * 0.48, p.size * 0.28, p.size * 0.46, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+    // Cánh hoa đào / hoa mai lật 3D mềm mại
+    ctx.rotate(p.rotation);
+    const tilt = 0.42 + 0.58 * Math.abs(Math.cos(tick * 0.03 + p.flipPhase));
+    ctx.scale(1, tilt);
+    ctx.globalAlpha = Math.min(0.82, p.alpha + 0.12);
+    const isPeach = p.variant !== 2;
+    const grad = ctx.createRadialGradient(0, -p.size * 0.2, 0, 0, 0, p.size);
+    if (isPeach) {
+      grad.addColorStop(0, '#FFE4E6');
+      grad.addColorStop(0.6, '#FDA4AF');
+      grad.addColorStop(1, '#F472B6');
+    } else {
+      grad.addColorStop(0, '#FEF9C3');
+      grad.addColorStop(0.6, '#FDE047');
+      grad.addColorStop(1, '#F59E0B');
     }
-    ctx.fillStyle = isPeach ? '#FEF08A' : '#F97316';
+    ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(0, 0, p.size * 0.16, 0, Math.PI * 2);
+    ctx.moveTo(0, -p.size * 0.75);
+    ctx.bezierCurveTo(p.size * 0.65, -p.size * 0.35, p.size * 0.55, p.size * 0.55, 0, p.size * 0.75);
+    ctx.bezierCurveTo(-p.size * 0.55, p.size * 0.55, -p.size * 0.65, -p.size * 0.35, 0, -p.size * 0.75);
     ctx.fill();
   } else if (mode === 'valentine') {
-    ctx.globalAlpha = p.alpha;
-    ctx.fillStyle = p.variant === 0 ? '#F9A8D4' : p.variant === 1 ? '#FDA4AF' : '#FBCFE8';
+    ctx.rotate(Math.sin(tick * 0.02 + p.wobblePhase) * 0.2);
+    ctx.globalAlpha = Math.min(0.75, p.alpha + 0.08);
+    const s = p.size * 0.58;
+    const grad = ctx.createLinearGradient(-s, -s, s, s);
+    grad.addColorStop(0, '#FCE7F3');
+    grad.addColorStop(0.5, '#F9A8D4');
+    grad.addColorStop(1, '#FB7185');
+    ctx.fillStyle = grad;
     ctx.shadowColor = 'rgba(219, 39, 119, 0.22)';
-    ctx.shadowBlur = 5;
-    const s = p.size * 0.6;
-    ctx.beginPath();
-    ctx.moveTo(0, s * 0.35);
-    ctx.bezierCurveTo(s * 0.85, -s * 0.45, s * 1.4, s * 0.65, 0, s * 1.35);
-    ctx.bezierCurveTo(-s * 1.4, s * 0.65, -s * 0.85, -s * 0.45, 0, s * 0.35);
-    ctx.fill();
-  } else if (mode === 'mid-autumn') {
-    const twinkle = 0.45 + 0.55 * Math.sin(tick * 0.04 + p.wobblePhase);
-    ctx.globalAlpha = p.alpha * twinkle;
-    ctx.fillStyle = p.variant === 0 ? '#FDE047' : '#FBBF24';
-    ctx.shadowColor = 'rgba(245, 158, 11, 0.55)';
     ctx.shadowBlur = 7;
     ctx.beginPath();
-    for (let i = 0; i < 4; i++) {
-      ctx.rotate(Math.PI / 2);
-      ctx.lineTo(0, -p.size * 1.15);
-      ctx.lineTo(p.size * 0.28, -p.size * 0.28);
+    ctx.moveTo(0, s * 0.3);
+    ctx.bezierCurveTo(s * 0.85, -s * 0.5, s * 1.4, s * 0.6, 0, s * 1.35);
+    ctx.bezierCurveTo(-s * 1.4, s * 0.6, -s * 0.85, -s * 0.5, 0, s * 0.3);
+    ctx.fill();
+  } else if (mode === 'mid-autumn') {
+    if (p.variant === 0) {
+      // Đèn trời (sky lantern) ấm áp thả nhẹ lên trên
+      ctx.globalAlpha = Math.min(0.75, p.alpha + 0.12);
+      const w = p.size * 0.72;
+      const h = p.size * 0.95;
+      const glow = ctx.createRadialGradient(0, h * 0.25, 1, 0, 0, h * 1.1);
+      glow.addColorStop(0, '#FEF08A');
+      glow.addColorStop(0.55, 'rgba(245, 158, 11, 0.75)');
+      glow.addColorStop(1, 'rgba(217, 119, 6, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -h / 2, w, h, 3);
+      ctx.fill();
+    } else {
+      const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(tick * 0.035 + p.wobblePhase));
+      ctx.globalAlpha = p.alpha * twinkle;
+      ctx.fillStyle = '#FDE047';
+      ctx.shadowColor = 'rgba(251, 191, 36, 0.6)';
+      ctx.shadowBlur = 6;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.closePath();
-    ctx.fill();
   } else if (mode === 'halloween') {
-    ctx.globalAlpha = p.alpha * 0.9;
-    ctx.fillStyle = p.variant === 0 ? '#FB923C' : p.variant === 1 ? '#C084FC' : '#FDBA74';
-    ctx.shadowColor = p.variant === 1 ? 'rgba(168, 85, 247, 0.35)' : 'rgba(234, 88, 12, 0.35)';
-    ctx.shadowBlur = 6;
-    ctx.beginPath();
-    ctx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.globalAlpha = Math.min(0.78, p.alpha + 0.1);
+    if (p.variant === 0) {
+      // Bóng dơi tí hon bay lượn nhẹ
+      ctx.rotate(Math.sin(tick * 0.05 + p.wobblePhase) * 0.25);
+      const s = p.size * 0.8;
+      ctx.fillStyle = 'rgba(88, 28, 135, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(-s, 0);
+      ctx.quadraticCurveTo(-s * 0.45, -s * 0.65, 0, -s * 0.12);
+      ctx.quadraticCurveTo(s * 0.45, -s * 0.65, s, 0);
+      ctx.quadraticCurveTo(s * 0.35, s * 0.2, 0, s * 0.32);
+      ctx.quadraticCurveTo(-s * 0.35, s * 0.2, -s, 0);
+      ctx.fill();
+    } else {
+      // Đốm lửa bokeh cam & tím huyền bí
+      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, p.size * 0.9);
+      const isViolet = p.variant === 1;
+      grad.addColorStop(0, isViolet ? '#E9D5FF' : '#FFEDD5');
+      grad.addColorStop(0.5, isViolet ? 'rgba(192, 132, 252, 0.7)' : 'rgba(251, 146, 60, 0.7)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.size * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   ctx.restore();
 }
 
-function HolidayDecorOverlays({ mode, reducedMotion }: { mode: HolidayMode; reducedMotion: boolean }) {
+function HolidayDecorOverlays({ mode }: { mode: HolidayMode }) {
   if (mode === 'christmas') {
     return (
       <>
-        {/* Viền ánh sáng Noel ấm dịu trên cùng */}
+        {/* Quầng sáng băng dịu trên cùng + dây đèn fairy-light mảnh sang trọng */}
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-20 opacity-75"
+          className="absolute inset-x-0 top-0 h-24 opacity-60"
           style={{
             background:
-              'linear-gradient(180deg, rgba(254, 240, 138, 0.34) 0%, rgba(186, 230, 253, 0.16) 55%, transparent 100%)',
+              'linear-gradient(180deg, rgba(254, 243, 199, 0.38) 0%, rgba(186, 230, 253, 0.14) 55%, transparent 100%)',
           }}
         />
-        {/* Dây đèn Giáng Sinh nhấp nháy nhẹ ở mép trên */}
-        <div className="absolute inset-x-0 top-0 flex justify-around px-6 opacity-80" aria-hidden="true">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <span
-              key={i}
-              className={`h-2.5 w-2.5 rounded-b-full shadow-sm ${!reducedMotion ? 'animate-pulse' : ''}`}
-              style={{
-                backgroundColor: i % 3 === 0 ? '#FDE047' : i % 3 === 1 ? '#FCA5A5' : '#86EFAC',
-                animationDelay: `${i * 180}ms`,
-              }}
-            />
-          ))}
-        </div>
-        {/* Cây thông Noel SVG mảnh hoạt họa nhẹ ở góc dưới phải (cách lề trên nút AI) */}
         <svg
           aria-hidden="true"
-          viewBox="0 0 120 150"
-          className={`absolute right-5 bottom-22 hidden h-28 w-24 opacity-45 sm:block ${
-            !reducedMotion ? 'animate-[bounce_6s_ease-in-out_infinite]' : ''
-          }`}
+          viewBox="0 0 1440 44"
+          preserveAspectRatio="none"
+          className="absolute inset-x-0 top-0 h-9 w-full opacity-70"
         >
-          <polygon points="60,12 30,56 90,56" fill="#15803D" />
-          <polygon points="60,36 22,88 98,88" fill="#166534" />
-          <polygon points="60,64 14,122 106,122" fill="#14532D" />
-          <rect x="52" y="122" width="16" height="22" rx="3" fill="#78350F" />
-          <circle cx="60" cy="12" r="6" fill="#FDE047" />
-          <circle cx="52" cy="70" r="3.5" fill="#FCA5A5" />
-          <circle cx="72" cy="98" r="3.5" fill="#BAE6FD" />
-          <circle cx="44" cy="108" r="3.5" fill="#FDE047" />
+          <path
+            d="M0 4 Q180 34 360 8 T720 10 T1080 10 T1440 6"
+            fill="none"
+            stroke="rgba(20, 67, 61, 0.22)"
+            strokeWidth="1.5"
+          />
+          {[120, 240, 360, 480, 600, 720, 840, 960, 1080, 1200, 1320].map((cx, i) => (
+            <g key={cx}>
+              <circle
+                cx={cx}
+                cy={i % 2 === 0 ? 18 : 13}
+                r="7"
+                fill={i % 3 === 0 ? 'rgba(253, 224, 71, 0.28)' : i % 3 === 1 ? 'rgba(186, 230, 253, 0.32)' : 'rgba(252, 165, 165, 0.28)'}
+              />
+              <circle
+                cx={cx}
+                cy={i % 2 === 0 ? 18 : 13}
+                r="2.6"
+                fill={i % 3 === 0 ? '#FDE047' : i % 3 === 1 ? '#BAE6FD' : '#FCA5A5'}
+              />
+            </g>
+          ))}
         </svg>
       </>
     );
@@ -263,60 +318,39 @@ function HolidayDecorOverlays({ mode, reducedMotion }: { mode: HolidayMode; redu
 
   if (mode === 'lunar-new-year') {
     return (
-      <>
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 opacity-60"
-          style={{
-            background:
-              'radial-gradient(circle at 0% 0%, rgba(251, 113, 133, 0.16), transparent 42%), radial-gradient(circle at 100% 10%, rgba(250, 204, 21, 0.16), transparent 40%)',
-          }}
-        />
-        <svg aria-hidden="true" viewBox="0 0 120 120" className="absolute top-12 right-4 hidden h-24 w-24 opacity-40 sm:block">
-          <line x1="60" y1="0" x2="60" y2="24" stroke="#B91C1C" strokeWidth="2" />
-          <ellipse cx="60" cy="54" rx="22" ry="26" fill="#EF4444" />
-          <ellipse cx="60" cy="54" rx="12" ry="26" fill="#F87171" opacity="0.65" />
-          <rect x="48" y="24" width="24" height="6" rx="2" fill="#FACC15" />
-          <rect x="48" y="78" width="24" height="6" rx="2" fill="#FACC15" />
-          <line x1="56" y1="84" x2="54" y2="106" stroke="#FACC15" strokeWidth="2" />
-          <line x1="64" y1="84" x2="66" y2="106" stroke="#FACC15" strokeWidth="2" />
-        </svg>
-      </>
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 opacity-55"
+        style={{
+          background:
+            'radial-gradient(circle at 0% 0%, rgba(251, 113, 133, 0.18), transparent 36%), radial-gradient(circle at 100% 0%, rgba(250, 204, 21, 0.18), transparent 36%)',
+        }}
+      />
     );
   }
 
   if (mode === 'mid-autumn') {
     return (
-      <>
-        {/* Trăng tròn mờ dịu góc phải trên */}
-        <div
-          aria-hidden="true"
-          className="absolute top-14 right-8 h-24 w-24 rounded-full opacity-45 shadow-[0_0_50px_rgba(251,191,36,0.45)] sm:h-28 sm:w-28"
-          style={{
-            background: 'radial-gradient(circle at 35% 35%, #FEF9C3, #FCD34D 65%, rgba(251,191,36,0.15))',
-          }}
-        />
-        {/* Lồng đèn nhỏ góc trên trái */}
-        <svg aria-hidden="true" viewBox="0 0 80 110" className="absolute top-14 left-6 hidden h-20 w-16 opacity-45 sm:block">
-          <line x1="40" y1="0" x2="40" y2="20" stroke="#B45309" strokeWidth="2" />
-          <polygon points="40,20 18,46 28,74 52,74 62,46" fill="#F59E0B" />
-          <line x1="40" y1="74" x2="40" y2="96" stroke="#D97706" strokeWidth="2" />
-        </svg>
-      </>
+      <div
+        aria-hidden="true"
+        className="absolute top-12 right-8 h-24 w-24 rounded-full opacity-40 shadow-[0_0_60px_rgba(251,191,36,0.5)] sm:h-28 sm:w-28"
+        style={{
+          background: 'radial-gradient(circle at 35% 35%, #FEF9C3, #FCD34D 62%, rgba(251,191,36,0.05))',
+        }}
+      />
     );
   }
 
   if (mode === 'halloween') {
     return (
       <>
-        {/* Mạng nhện mảnh trang trí góc trên trái & phải */}
-        <svg aria-hidden="true" viewBox="0 0 120 120" className="absolute top-0 left-0 h-28 w-28 opacity-25">
-          <path d="M0 0 L120 20 M0 0 L95 75 M0 0 L55 110 M0 0 L15 120" stroke="#7E22CE" strokeWidth="1.2" fill="none" />
-          <path d="M28 5 Q24 22 6 28 M56 10 Q48 44 10 56 M86 15 Q72 68 14 86" stroke="#9333EA" strokeWidth="1" fill="none" />
+        <svg aria-hidden="true" viewBox="0 0 120 120" className="absolute top-0 left-0 h-28 w-28 opacity-20">
+          <path d="M0 0 L120 18 M0 0 L92 72 M0 0 L52 108 M0 0 L14 120" stroke="#7E22CE" strokeWidth="1" fill="none" />
+          <path d="M26 4 Q22 20 5 26 M52 8 Q44 40 9 52 M80 13 Q66 64 13 80" stroke="#9333EA" strokeWidth="0.9" fill="none" />
         </svg>
-        <svg aria-hidden="true" viewBox="0 0 120 120" className="absolute top-0 right-0 h-28 w-28 -scale-x-100 opacity-25">
-          <path d="M0 0 L120 20 M0 0 L95 75 M0 0 L55 110 M0 0 L15 120" stroke="#EA580C" strokeWidth="1.2" fill="none" />
-          <path d="M28 5 Q24 22 6 28 M56 10 Q48 44 10 56 M86 15 Q72 68 14 86" stroke="#F97316" strokeWidth="1" fill="none" />
+        <svg aria-hidden="true" viewBox="0 0 120 120" className="absolute top-0 right-0 h-28 w-28 -scale-x-100 opacity-20">
+          <path d="M0 0 L120 18 M0 0 L92 72 M0 0 L52 108 M0 0 L14 120" stroke="#EA580C" strokeWidth="1" fill="none" />
+          <path d="M26 4 Q22 20 5 26 M52 8 Q44 40 9 52 M80 13 Q66 64 13 80" stroke="#F97316" strokeWidth="0.9" fill="none" />
         </svg>
       </>
     );
@@ -329,7 +363,7 @@ function HolidayDecorOverlays({ mode, reducedMotion }: { mode: HolidayMode; redu
         className="absolute inset-0 opacity-45"
         style={{
           background:
-            'radial-gradient(circle at 12% 18%, rgba(249, 168, 212, 0.22), transparent 36%), radial-gradient(circle at 88% 82%, rgba(253, 164, 175, 0.22), transparent 36%)',
+            'radial-gradient(circle at 12% 14%, rgba(249, 168, 212, 0.2), transparent 34%), radial-gradient(circle at 88% 84%, rgba(253, 164, 175, 0.2), transparent 34%)',
         }}
       />
     );
@@ -341,6 +375,7 @@ function HolidayDecorOverlays({ mode, reducedMotion }: { mode: HolidayMode; redu
 export function HolidayBackground() {
   const { theme, setTheme } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const controlRef = useRef<HTMLDivElement>(null);
 
   const [enabled, setEnabled] = useState<boolean>(() => {
     const saved = localStorage.getItem(ENABLED_STORAGE_KEY);
@@ -359,6 +394,24 @@ export function HolidayBackground() {
   });
 
   useEffect(() => {
+    if (!panelOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (controlRef.current && !controlRef.current.contains(e.target as Node)) {
+        setPanelOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPanelOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [panelOpen]);
+
+  useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
@@ -374,7 +427,6 @@ export function HolidayBackground() {
     localStorage.setItem(MODE_STORAGE_KEY, selection);
   }, [selection]);
 
-  // Nếu người dùng tự chọn ngày lễ ở bảng điều khiển thì dùng ngay; nếu để 'auto' thì ưu tiên theme lễ đang bật hoặc nhận diện ngày thực
   const activeHoliday = useMemo<HolidayMode>(() => {
     if (!enabled) return 'default';
     if (selection !== 'auto') return selection;
@@ -418,19 +470,19 @@ export function HolidayBackground() {
         ctx.clearRect(0, 0, width, height);
 
         for (const p of particles) {
-          p.x += p.vx + Math.sin(tick * 0.018 + p.wobblePhase) * 0.25;
+          p.x += p.vx + Math.sin(tick * 0.015 + p.wobblePhase) * 0.28 * p.depth;
           p.y += p.vy;
           p.rotation += p.vr;
 
-          if (p.vy > 0 && p.y > height + 20) {
-            p.y = -18;
+          if (p.vy > 0 && p.y > height + 24) {
+            p.y = -20;
             p.x = Math.random() * width;
-          } else if (p.vy < 0 && p.y < -20) {
-            p.y = height + 18;
+          } else if (p.vy < 0 && p.y < -24) {
+            p.y = height + 20;
             p.x = Math.random() * width;
           }
-          if (p.x > width + 20) p.x = -16;
-          if (p.x < -20) p.x = width + 16;
+          if (p.x > width + 24) p.x = -20;
+          if (p.x < -24) p.x = width + 20;
 
           drawParticle(ctx, p, activeHoliday, tick);
         }
@@ -451,31 +503,27 @@ export function HolidayBackground() {
 
   return (
     <>
-      {/* Lớp phủ hiệu ứng nền lễ hội: pointer-events-none, fixed inset-0 z-40 */}
       {enabled && activeHoliday !== 'default' && (
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-40 overflow-hidden"
           style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 40 }}
         >
-          <HolidayDecorOverlays mode={activeHoliday} reducedMotion={reducedMotion} />
+          <HolidayDecorOverlays mode={activeHoliday} />
           {!reducedMotion && (
-            <canvas
-              ref={canvasRef}
-              className="pointer-events-none block h-full w-full"
-            />
+            <canvas ref={canvasRef} className="pointer-events-none block h-full w-full" />
           )}
         </div>
       )}
 
-      {/* Nút điều khiển nhỏ gọn góc dưới trái (không đụng FloatingAiButton bên phải) */}
-      <div className="fixed bottom-4 left-4 z-40 flex flex-col items-start gap-2">
+      {/* Nút điều khiển Hiệu ứng Lễ đặt gọn ngay phía trên nút Trợ lý AI ở góc dưới bên phải */}
+      <div ref={controlRef} className="fixed right-5 bottom-22 z-40 flex flex-col items-end gap-2">
         {panelOpen && (
-          <div className="w-64 space-y-2.5 rounded-2xl border border-sand-border bg-white/95 p-3 shadow-xl backdrop-blur">
+          <div className="w-64 space-y-2.5 rounded-2xl border border-sand-border bg-white/95 p-3 shadow-2xl backdrop-blur">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-forest">
                 <Sparkles className="h-3.5 w-3.5 text-crimson" />
-                Hiệu ứng Ngày lễ
+                Hiệu ứng &amp; Nền Ngày lễ
               </span>
               <button
                 type="button"
@@ -505,7 +553,7 @@ export function HolidayBackground() {
 
             <div className="space-y-1">
               <p className="text-[10px] font-extrabold tracking-wide text-sage uppercase">
-                Chuyển thử nhanh:
+                Chọn ngày lễ:
               </p>
               <div className="grid gap-1">
                 {HOLIDAY_OPTIONS.map((opt) => {
@@ -543,13 +591,11 @@ export function HolidayBackground() {
           type="button"
           onClick={() => setPanelOpen((v) => !v)}
           aria-expanded={panelOpen}
-          title="Bật/Tắt & Chuyển thử hiệu ứng ngày lễ"
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-sand-border bg-white/95 px-3.5 text-xs font-extrabold text-forest shadow-md backdrop-blur transition hover:scale-105 hover:border-forest"
+          title={`Hiệu ứng lễ: ${currentMeta.shortLabel}`}
+          aria-label="Mở bảng bật tắt và chọn hiệu ứng ngày lễ"
+          className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-forest bg-white/95 text-lg shadow-lg backdrop-blur transition hover:scale-105 hover:bg-cream"
         >
           <span aria-hidden="true">{enabled && activeHoliday !== 'default' ? currentMeta.emoji : '✨'}</span>
-          <span className="hidden sm:inline">
-            {enabled && activeHoliday !== 'default' ? currentMeta.shortLabel : 'Hiệu ứng lễ'}
-          </span>
         </button>
       </div>
     </>

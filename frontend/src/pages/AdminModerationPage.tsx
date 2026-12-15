@@ -1,27 +1,44 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  BarChart3,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Edit3,
   Flag,
+  ImagePlus,
   Lock,
+  LogOut,
+  Monitor,
+  Moon,
   Package,
   Plus,
+  RefreshCw,
+  Search,
   ShieldCheck,
+  Sun,
   Trash2,
+  Unlock,
+  Users,
+  Utensils,
   X,
 } from 'lucide-react';
 import {
   adminApi,
   toApiError,
+  type AdminDashboardStatsDto,
   type AdminDishDto,
   type AdminIngredientDto,
+  type AdminUserDto,
+  type HealthTagDto,
   type ReportDto,
 } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
-import { useHealthProfile } from '../context/HealthProfileContext';
+import { useTheme } from '../context/ThemeContext';
+import type { CuisineType, DishMode, ItemType } from '../types/culinova';
 
 const REASON_LABELS: Record<string, string> = {
   WRONG_PRICE: 'Sai giá tiền',
@@ -31,17 +48,51 @@ const REASON_LABELS: Record<string, string> = {
 };
 
 export function AdminModerationPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, logout, loading: authLoading } = useAuth();
   const { formatVnd } = useCurrency();
-  const { allergiesCatalog, conditionsCatalog } = useHealthProfile();
+  const { colorMode, setColorMode } = useTheme();
 
-  const [tab, setTab] = useState<'DISHES' | 'REPORTS' | 'INGREDIENTS'>('DISHES');
-  const [dishStatusFilter, setDishStatusFilter] = useState<'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL'>('PENDING');
-  const [reportStatusFilter, setReportStatusFilter] = useState<'OPEN' | 'RESOLVED' | 'DISMISSED' | 'ALL'>('OPEN');
+  const [tab, setTab] = useState<'DASHBOARD' | 'DISHES' | 'USERS' | 'REPORTS' | 'INGREDIENTS'>('DASHBOARD');
 
+  const [stats, setStats] = useState<AdminDashboardStatsDto | null>(null);
+  const [allergiesCatalog, setAllergiesCatalog] = useState<HealthTagDto[]>([]);
+  const [conditionsCatalog, setConditionsCatalog] = useState<HealthTagDto[]>([]);
+
+  // Dishes state + pagination & filters
+  const [dishStatusFilter, setDishStatusFilter] = useState<'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL'>('ALL');
+  const [dishTypeFilter, setDishTypeFilter] = useState<'ALL' | 'FOOD' | 'DRINK'>('ALL');
+  const [dishSearch, setDishSearch] = useState('');
+  const [dishPage, setDishPage] = useState(0);
   const [dishes, setDishes] = useState<AdminDishDto[]>([]);
+  const [dishTotalPages, setDishTotalPages] = useState(1);
+  const [dishTotalElements, setDishTotalElements] = useState(0);
+
+  // Dish Create/Edit drawer
+  const [showDishForm, setShowDishForm] = useState(false);
+  const [editingDishId, setEditingDishId] = useState<number | null>(null);
+  const [dName, setDName] = useState('');
+  const [dImageUrl, setDImageUrl] = useState<string>('');
+  const [dItemType, setDItemType] = useState<ItemType>('FOOD');
+  const [dCuisine, setDCuisine] = useState<CuisineType>('VIET');
+  const [dMode, setDMode] = useState<DishMode>('BOTH');
+  const [dCookPrice, setDCookPrice] = useState('35000');
+  const [dEatMin, setDEatMin] = useState('45000');
+  const [dEatMax, setDEatMax] = useState('60000');
+  const [dPrep, setDPrep] = useState('25');
+  const [dRep, setDRep] = useState(false);
+  const [dStatus, setDStatus] = useState<'APPROVED' | 'PENDING' | 'REJECTED'>('APPROVED');
+  const [dInstructions, setDInstructions] = useState('Sơ chế nguyên liệu sạch\nChế biến vừa ăn và trình bày');
+  const [dIngRows, setDIngRows] = useState<{ ingredientId: number; quantity: number; unit: string; estimatedPriceVnd: number }[]>([]);
+  const [dAddIngId, setDAddIngId] = useState('');
+  const [uploadingDishImg, setUploadingDishImg] = useState(false);
+
+  // Reports & Ingredients & Users
+  const [reportStatusFilter, setReportStatusFilter] = useState<'OPEN' | 'RESOLVED' | 'DISMISSED' | 'ALL'>('OPEN');
   const [reports, setReports] = useState<ReportDto[]>([]);
   const [ingredients, setIngredients] = useState<AdminIngredientDto[]>([]);
+  const [users, setUsers] = useState<AdminUserDto[]>([]);
+  const [userSearch, setUserSearch] = useState('');
+  const [userActiveFilter, setUserActiveFilter] = useState<'ALL' | 'ACTIVE' | 'LOCKED'>('ALL');
 
   // Per-dish reject reason & representative flag
   const [reasons, setReasons] = useState<Record<number, string>>({});
@@ -64,35 +115,81 @@ export function AdminModerationPage() {
 
   const isAdmin = user?.role === 'ADMIN';
 
-  const loadDishes = () => {
+  const loadStats = useCallback(() => {
     if (!isAdmin) return;
-    adminApi.listDishes(dishStatusFilter).then(setDishes).catch((e) => setError(toApiError(e).message));
-  };
-
-  const loadReports = () => {
-    if (!isAdmin) return;
-    adminApi.listReports(reportStatusFilter).then(setReports).catch((e) => setError(toApiError(e).message));
-  };
-
-  const loadIngredients = () => {
-    if (!isAdmin) return;
-    adminApi.listIngredients().then(setIngredients).catch((e) => setError(toApiError(e).message));
-  };
-
-  useEffect(() => {
-    if (isAdmin) loadDishes();
-  }, [isAdmin, dishStatusFilter]);
-
-  useEffect(() => {
-    if (isAdmin) loadReports();
-  }, [isAdmin, reportStatusFilter]);
-
-  useEffect(() => {
-    if (isAdmin) loadIngredients();
+    adminApi.getDashboardStats().then(setStats).catch((e) => setError(toApiError(e).message));
   }, [isAdmin]);
 
+  const loadDishes = useCallback(() => {
+    if (!isAdmin) return;
+    adminApi
+      .listDishes({
+        page: dishPage,
+        size: 8,
+        status: dishStatusFilter,
+        itemType: dishTypeFilter,
+        search: dishSearch.trim() || undefined,
+      })
+      .then((res) => {
+        setDishes(res.items);
+        setDishTotalPages(res.totalPages);
+        setDishTotalElements(res.totalElements);
+      })
+      .catch((e) => setError(toApiError(e).message));
+  }, [isAdmin, dishPage, dishStatusFilter, dishTypeFilter, dishSearch]);
+
+  const loadReports = useCallback(() => {
+    if (!isAdmin) return;
+    adminApi.listReports(reportStatusFilter).then(setReports).catch((e) => setError(toApiError(e).message));
+  }, [isAdmin, reportStatusFilter]);
+
+  const loadIngredients = useCallback(() => {
+    if (!isAdmin) return;
+    adminApi.listIngredients().then(setIngredients).catch((e) => setError(toApiError(e).message));
+  }, [isAdmin]);
+
+  const loadUsers = useCallback(() => {
+    if (!isAdmin) return;
+    adminApi
+      .listUsers({
+        search: userSearch.trim() || undefined,
+        active: userActiveFilter === 'ALL' ? undefined : userActiveFilter === 'ACTIVE',
+      })
+      .then(setUsers)
+      .catch((e) => setError(toApiError(e).message));
+  }, [isAdmin, userSearch, userActiveFilter]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    loadStats();
+    loadIngredients();
+    adminApi
+      .listHealthTags()
+      .then((t) => {
+        setAllergiesCatalog(t.allergies);
+        setConditionsCatalog(t.conditions);
+      })
+      .catch(() => {});
+  }, [isAdmin, loadStats, loadIngredients]);
+
+  useEffect(() => {
+    loadDishes();
+  }, [loadDishes]);
+
+  useEffect(() => {
+    loadReports();
+  }, [loadReports]);
+
+  useEffect(() => {
+    loadUsers();
+  }, [loadUsers]);
+
   if (authLoading) {
-    return <div className="rounded-[28px] border border-sand-border bg-white p-10 text-center text-sm text-sage">Đang kiểm tra quyền truy cập…</div>;
+    return (
+      <div className="rounded-[28px] border border-sand-border bg-white p-10 text-center text-sm text-sage">
+        Đang kiểm tra quyền truy cập…
+      </div>
+    );
   }
 
   if (!isAdmin) {
@@ -103,7 +200,7 @@ export function AdminModerationPage() {
         </span>
         <h1 className="font-display mt-3 text-3xl font-black text-forest">Cần tài khoản Admin</h1>
         <p className="mt-2 text-sm text-sage">
-          Chỉ quản trị viên mới có quyền duyệt bài UGC, xử lý báo cáo vi phạm và quản lý danh mục nguyên liệu chuẩn.
+          Chỉ quản trị viên mới có quyền truy cập trang điều hành, duyệt món, quản lý người dùng và thống kê lượt truy cập.
         </p>
         <div className="mt-5 flex justify-center gap-3">
           <Link to="/login" className="rounded-full bg-forest px-6 py-2.5 text-sm font-extrabold text-white hover:bg-forest-deep">
@@ -113,6 +210,113 @@ export function AdminModerationPage() {
       </section>
     );
   }
+
+  const resetDishForm = () => {
+    setEditingDishId(null);
+    setDName('');
+    setDImageUrl('');
+    setDItemType('FOOD');
+    setDCuisine('VIET');
+    setDMode('BOTH');
+    setDCookPrice('35000');
+    setDEatMin('45000');
+    setDEatMax('60000');
+    setDPrep('25');
+    setDRep(false);
+    setDStatus('APPROVED');
+    setDInstructions('Sơ chế nguyên liệu sạch\nChế biến vừa ăn và trình bày');
+    setDIngRows([]);
+    setDAddIngId('');
+  };
+
+  const openEditDish = async (dish: AdminDishDto) => {
+    setError('');
+    setNotice('');
+    try {
+      const detail = await adminApi.getDishDetail(dish.id);
+      setEditingDishId(dish.id);
+      setDName(detail.summary.name);
+      setDImageUrl(detail.summary.imageUrl ?? '');
+      setDItemType(detail.summary.itemType);
+      setDCuisine(detail.summary.cuisineType);
+      setDMode(detail.summary.mode);
+      setDCookPrice(detail.summary.estimatedCookPriceVnd != null ? String(Math.round(detail.summary.estimatedCookPriceVnd)) : '');
+      setDEatMin(detail.summary.eatOutMinPriceVnd != null ? String(Math.round(detail.summary.eatOutMinPriceVnd)) : '');
+      setDEatMax(detail.summary.eatOutMaxPriceVnd != null ? String(Math.round(detail.summary.eatOutMaxPriceVnd)) : '');
+      setDPrep(detail.summary.prepTimeMins != null ? String(detail.summary.prepTimeMins) : '20');
+      setDRep(detail.summary.representative);
+      setDStatus(detail.summary.status);
+      setDInstructions((detail.instructions || []).join('\n'));
+      setDIngRows(
+        detail.ingredients.map((i) => ({
+          ingredientId: i.ingredientId,
+          quantity: Number(i.quantity) || 1,
+          unit: i.unit,
+          estimatedPriceVnd: Math.round(i.estimatedPriceVnd),
+        })),
+      );
+      setShowDishForm(true);
+    } catch (e) {
+      setError(toApiError(e).message);
+    }
+  };
+
+  const handleSaveDish = async () => {
+    setError('');
+    setNotice('');
+    if (!dName.trim()) {
+      setError('Vui lòng nhập tên món.');
+      return;
+    }
+    const payload = {
+      name: dName.trim(),
+      imageUrl: dImageUrl.trim() || null,
+      itemType: dItemType,
+      cuisineType: dCuisine,
+      mode: dMode,
+      estimatedCookPriceVnd: dCookPrice.trim() ? Number(dCookPrice) : null,
+      eatOutMinPriceVnd: dEatMin.trim() ? Number(dEatMin) : null,
+      eatOutMaxPriceVnd: dEatMax.trim() ? Number(dEatMax) : null,
+      prepTimeMins: dPrep.trim() ? Number(dPrep) : 20,
+      isRepresentative: dRep,
+      status: dStatus,
+      instructions: dInstructions.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
+      ingredients: dIngRows,
+    };
+
+    try {
+      if (editingDishId) {
+        await adminApi.updateDish(editingDishId, payload);
+        setNotice(`Đã cập nhật món "${payload.name}".`);
+      } else {
+        await adminApi.createDish(payload);
+        setNotice(`Đã tạo mới món "${payload.name}".`);
+      }
+      setShowDishForm(false);
+      resetDishForm();
+      loadDishes();
+      loadStats();
+    } catch (e) {
+      setError(toApiError(e).message);
+    }
+  };
+
+  const handleDeleteDish = async (dish: AdminDishDto) => {
+    if (!window.confirm(`Xóa vĩnh viễn món "${dish.name}"?`)) return;
+    setError('');
+    setNotice('');
+    setBusyId(dish.id);
+    try {
+      await adminApi.deleteDish(dish.id);
+      setNotice(`Đã xóa món "${dish.name}".`);
+      loadDishes();
+      loadStats();
+    } catch (e) {
+      setError(toApiError(e).message);
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const handleModerate = async (dish: AdminDishDto, nextStatus: 'APPROVED' | 'REJECTED') => {
     setError('');
@@ -135,6 +339,7 @@ export function AdminModerationPage() {
           : `Đã từ chối bài "${dish.name}" kèm lý do cho tác giả.`,
       );
       loadDishes();
+      loadStats();
     } catch (e) {
       setError(toApiError(e).message);
     } finally {
@@ -155,6 +360,28 @@ export function AdminModerationPage() {
       );
       loadReports();
       loadDishes();
+      loadUsers();
+      loadStats();
+    } catch (e) {
+      setError(toApiError(e).message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleToggleUserStatus = async (u: AdminUserDto) => {
+    setError('');
+    setNotice('');
+    setBusyId(u.id);
+    try {
+      const updated = await adminApi.updateUserStatus(u.id, !u.active);
+      setNotice(
+        updated.active
+          ? `Đã mở khóa tài khoản "${updated.fullName}".`
+          : `Đã khóa tài khoản "${updated.fullName}".`,
+      );
+      loadUsers();
+      loadStats();
     } catch (e) {
       setError(toApiError(e).message);
     } finally {
@@ -213,84 +440,540 @@ export function AdminModerationPage() {
     setIngTags((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
+  const maxViews7 = stats ? Math.max(1, ...stats.dailySeries.map((p) => p.totalViews)) : 1;
+
+  const navItems: {
+    id: 'DASHBOARD' | 'DISHES' | 'REPORTS' | 'USERS' | 'INGREDIENTS';
+    label: string;
+    Icon: typeof BarChart3;
+    badge?: number;
+    badgeTone?: string;
+  }[] = [
+    { id: 'DASHBOARD', label: 'Tổng quan & Thống kê', Icon: BarChart3 },
+    {
+      id: 'DISHES',
+      label: 'Kiểm duyệt & Món ăn',
+      Icon: Utensils,
+      badge: stats?.pendingDishesCount ?? 0,
+      badgeTone: 'bg-lime-pop text-[#14433D]',
+    },
+    {
+      id: 'REPORTS',
+      label: 'Báo cáo vi phạm',
+      Icon: Flag,
+      badge: stats?.openReportsCount ?? reports.filter((r) => r.status === 'OPEN').length,
+      badgeTone: 'bg-crimson text-white',
+    },
+    {
+      id: 'USERS',
+      label: 'Quản lý Người dùng',
+      Icon: Users,
+      badge: stats?.totalUsers ?? users.length,
+      badgeTone: 'bg-white/15 text-white',
+    },
+    {
+      id: 'INGREDIENTS',
+      label: 'Nguyên liệu & Dị ứng',
+      Icon: Package,
+      badge: ingredients.length,
+      badgeTone: 'bg-white/15 text-white',
+    },
+  ];
+
+  const activeNav = navItems.find((n) => n.id === tab) ?? navItems[0];
+
   return (
-    <section className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-badge-teal px-3.5 py-1 text-xs font-extrabold text-white">
-            <ShieldCheck className="h-3.5 w-3.5" /> Bảng Kiểm duyệt Admin • WF-03B
-          </span>
-          <h1 className="font-display mt-2 text-3xl font-black text-forest md:text-4xl">Trung tâm Quản trị Culinova</h1>
-        </div>
+    <div
+      className="flex min-h-screen flex-col text-forest transition-colors duration-300 lg:flex-row"
+      style={{ backgroundColor: 'var(--bg-cream)' }}
+    >
+      {/* SIDEBAR QUẢN TRỊ RIÊNG BIỆT (KHÔNG CÓ CHỨC NĂNG NGƯỜI DÙNG) */}
+      <aside className="flex w-full shrink-0 flex-col justify-between bg-[#14433D] p-5 text-white lg:sticky lg:top-0 lg:h-screen lg:w-72">
+        <div className="space-y-6">
+          <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-4">
+            <div>
+              <span className="font-display text-xl font-black tracking-tight text-white">
+                CULINOVA <span className="text-lime-pop">ADMIN</span>
+              </span>
+              <p className="mt-0.5 text-[11px] font-bold text-white/70">
+                Kiểm soát &amp; Thống kê Hệ thống
+              </p>
+            </div>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-lime-pop">
+              <ShieldCheck className="h-5 w-5" />
+            </span>
+          </div>
 
-        {/* 3 Tab chuẩn WF-03B */}
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setTab('DISHES')}
-            className={`rounded-full px-5 py-2.5 text-sm font-extrabold transition ${
-              tab === 'DISHES' ? 'bg-forest text-white' : 'border border-sand-border bg-white text-forest hover:bg-pop-mint'
-            }`}
-          >
-            Chờ duyệt ({dishes.filter((d) => d.status === 'PENDING').length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('REPORTS')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-extrabold transition ${
-              tab === 'REPORTS' ? 'bg-crimson text-white' : 'border border-sand-border bg-white text-forest hover:bg-pop-rose'
-            }`}
-          >
-            <Flag className="h-4 w-4" /> Báo cáo vi phạm ({reports.filter((r) => r.status === 'OPEN').length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('INGREDIENTS')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-extrabold transition ${
-              tab === 'INGREDIENTS' ? 'bg-badge-teal text-white' : 'border border-sand-border bg-white text-forest hover:bg-pop-mint'
-            }`}
-          >
-            <Package className="h-4 w-4" /> Nguyên liệu chuẩn ({ingredients.length})
-          </button>
-        </div>
-      </div>
-
-      {notice && (
-        <div className="flex items-center gap-2 rounded-2xl border border-health-safe-border bg-health-safe-bg px-4 py-3 text-sm font-bold text-health-safe">
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
-          <span>{notice}</span>
-        </div>
-      )}
-      {error && (
-        <div role="alert" className="rounded-2xl border border-health-danger-border bg-health-danger-bg px-4 py-3 text-sm font-bold text-health-danger">
-          {error}
-        </div>
-      )}
-
-      {/* ==================== TAB 1: DUYỆT / TỪ CHỐI BÀI UGC (BR-07) ==================== */}
-      {tab === 'DISHES' && (
-        <div className="space-y-4 rounded-[28px] border border-sand-border bg-white p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-2xl font-black text-forest">Hàng đợi kiểm duyệt món ăn &amp; đồ uống</h2>
-            <div className="flex flex-wrap gap-1.5">
-              {(['PENDING', 'APPROVED', 'REJECTED', 'ALL'] as const).map((st) => (
+          <nav className="flex flex-wrap gap-1.5 lg:flex-col" aria-label="Menu quản trị viên">
+            {navItems.map(({ id, label, Icon, badge, badgeTone }) => {
+              const active = tab === id;
+              return (
                 <button
-                  key={st}
+                  key={id}
                   type="button"
-                  onClick={() => setDishStatusFilter(st)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold ${
-                    dishStatusFilter === st ? 'bg-forest text-white' : 'border border-sand-border bg-cream text-forest'
+                  onClick={() => setTab(id)}
+                  className={`flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold transition lg:w-full ${
+                    active
+                      ? 'bg-white text-[#14433D] shadow-sm'
+                      : 'text-white/85 hover:bg-white/10 hover:text-white'
                   }`}
                 >
-                  {st}
+                  <span className="inline-flex items-center gap-2.5">
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{label}</span>
+                  </span>
+                  {badge != null && badge > 0 && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
+                        active ? 'bg-[#14433D] text-white' : badgeTone || 'bg-white/20 text-white'
+                      }`}
+                    >
+                      {badge}
+                    </span>
+                  )}
                 </button>
-              ))}
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Cụm thông tin Admin + Chế độ Sáng/Tối + Đăng xuất */}
+        <div className="mt-6 space-y-3 border-t border-white/15 pt-4">
+          <div className="grid grid-cols-3 gap-1 rounded-full bg-black/25 p-1">
+            {[
+              { id: 'light' as const, label: 'Sáng', Icon: Sun },
+              { id: 'dark' as const, label: 'Tối', Icon: Moon },
+              { id: 'system' as const, label: 'Auto', Icon: Monitor },
+            ].map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setColorMode(id)}
+                className={`inline-flex items-center justify-center gap-1 rounded-full py-1.5 text-[11px] font-extrabold transition ${
+                  colorMode === id ? 'bg-lime-pop text-[#14433D]' : 'text-white/80 hover:text-white'
+                }`}
+              >
+                <Icon className="h-3 w-3" /> {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/10 px-3 py-2.5">
+            <div className="min-w-0">
+              <p className="truncate text-xs font-black text-white">{user?.fullName || 'Culinova Admin'}</p>
+              <p className="truncate text-[11px] text-white/70">{user?.email}</p>
             </div>
+            <button
+              type="button"
+              onClick={logout}
+              title="Đăng xuất Admin"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-crimson px-3 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-crimson-deep"
+            >
+              <LogOut className="h-3.5 w-3.5" /> Thoát
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* NỘI DUNG CHÍNH QUẢN TRỊ */}
+      <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <div className="mx-auto max-w-6xl space-y-6">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-sand-border pb-4">
+            <div>
+              <p className="text-[11px] font-extrabold tracking-wider text-sage uppercase">
+                Culinova Control Panel • RBAC Isolated
+              </p>
+              <h1 className="font-display text-2xl font-black text-forest sm:text-3xl">
+                {activeNav.label}
+              </h1>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                loadStats();
+                loadDishes();
+                loadReports();
+                loadUsers();
+                loadIngredients();
+                setNotice('Đã đồng bộ lại dữ liệu mới nhất từ hệ thống.');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-sand-border bg-white px-4 py-2 text-xs font-extrabold text-forest transition hover:border-forest"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Làm mới dữ liệu
+            </button>
+          </header>
+
+          {notice && (
+            <div className="flex items-center gap-2 rounded-2xl border border-health-safe-border bg-health-safe-bg px-4 py-3 text-sm font-bold text-health-safe">
+              <CheckCircle2 className="h-5 w-5 shrink-0" />
+              <span>{notice}</span>
+            </div>
+          )}
+          {error && (
+            <div role="alert" className="rounded-2xl border border-health-danger-border bg-health-danger-bg px-4 py-3 text-sm font-bold text-health-danger">
+              {error}
+            </div>
+          )}
+
+          {/* ==================== TAB 1: DASHBOARD STATS ==================== */}
+          {tab === 'DASHBOARD' && stats && (
+            <div className="space-y-6">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-[24px] border border-sand-border bg-white p-5 shadow-2xs">
+                  <p className="text-xs font-extrabold text-sage uppercase">Truy cập hôm nay</p>
+                  <p className="font-display mt-1 text-3xl font-black text-forest">{stats.todayViews.toLocaleString('vi-VN')}</p>
+                  <p className="mt-1 text-xs font-bold text-badge-teal">
+                    {stats.todayUniqueVisitors} khách truy cập duy nhất
+                  </p>
+                </div>
+                <div className="rounded-[24px] border border-sand-border bg-white p-5 shadow-2xs">
+                  <p className="text-xs font-extrabold text-sage uppercase">7 ngày gần nhất / Tổng</p>
+                  <p className="font-display mt-1 text-3xl font-black text-forest">
+                    {stats.last7DaysViews.toLocaleString('vi-VN')}
+                  </p>
+                  <p className="mt-1 text-xs font-bold text-sage">
+                    Tổng cộng: <b className="text-forest">{stats.totalViews.toLocaleString('vi-VN')}</b> lượt xem ({stats.totalUniqueVisitors} khách)
+                  </p>
+                </div>
+                <div className="rounded-[24px] border border-sand-border bg-white p-5 shadow-2xs">
+                  <p className="text-xs font-extrabold text-sage uppercase">Tài khoản User</p>
+                  <p className="font-display mt-1 text-3xl font-black text-forest">{stats.totalUsers}</p>
+                  <p className="mt-1 text-xs font-bold text-sage">
+                    Báo cáo đang mở: <b className="text-crimson">{stats.openReportsCount}</b>
+                  </p>
+                </div>
+                <div className="rounded-[24px] border border-sand-border bg-white p-5 shadow-2xs">
+                  <p className="text-xs font-extrabold text-sage uppercase">Thực đơn APPROVED</p>
+                  <p className="font-display mt-1 text-3xl font-black text-forest">{stats.totalApprovedDishes}</p>
+                  <p className="mt-1 text-xs font-bold text-sage">
+                    🍽️ {stats.totalApprovedFoods} món • 🧋 {stats.totalApprovedDrinks} đồ uống • ⏳ {stats.pendingDishesCount} chờ duyệt
+                  </p>
+                </div>
+              </div>
+
+              {/* Cảnh báo tác vụ cần xử lý nhanh */}
+              {(stats.pendingDishesCount > 0 || stats.openReportsCount > 0) && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {stats.pendingDishesCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDishStatusFilter('PENDING');
+                        setTab('DISHES');
+                      }}
+                      className="flex items-center justify-between rounded-2xl border border-health-warn-border bg-health-warn-bg px-5 py-4 text-left transition hover:opacity-95"
+                    >
+                      <div>
+                        <p className="text-xs font-extrabold text-health-warn uppercase">Cần kiểm duyệt ngay</p>
+                        <p className="font-display text-lg font-black text-forest">
+                          Có {stats.pendingDishesCount} món đóng góp đang chờ duyệt
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-health-warn px-3 py-1 text-xs font-extrabold text-white">Xem →</span>
+                    </button>
+                  )}
+                  {stats.openReportsCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReportStatusFilter('OPEN');
+                        setTab('REPORTS');
+                      }}
+                      className="flex items-center justify-between rounded-2xl border border-health-danger-border bg-health-danger-bg px-5 py-4 text-left transition hover:opacity-95"
+                    >
+                      <div>
+                        <p className="text-xs font-extrabold text-health-danger uppercase">Cảnh báo cộng đồng</p>
+                        <p className="font-display text-lg font-black text-forest">
+                          Có {stats.openReportsCount} báo cáo vi phạm đang mở
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-crimson px-3 py-1 text-xs font-extrabold text-white">Xử lý →</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div className="rounded-[28px] border border-sand-border bg-white p-6 shadow-2xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display text-xl font-black text-forest">
+                    Biểu đồ lưu lượng truy cập 7 ngày qua
+                  </h2>
+                  <div className="flex items-center gap-4 text-xs font-bold text-sage">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-3 w-3 rounded-xs bg-forest" /> Tổng lượt xem
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-3 w-3 rounded-xs bg-badge-teal" /> Khách duy nhất
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-5 grid h-48 grid-cols-7 items-end gap-3">
+                  {stats.dailySeries.map((pt) => {
+                    const viewPct = Math.max(6, Math.round((pt.totalViews / maxViews7) * 100));
+                    const uniqPct = Math.max(4, Math.round((pt.uniqueVisitors / maxViews7) * 100));
+                    return (
+                      <div key={pt.visitDate} className="flex h-full flex-col items-center justify-end gap-1.5">
+                        <span className="text-[11px] font-black text-forest">
+                          {pt.totalViews}/{pt.uniqueVisitors}
+                        </span>
+                        <div className="flex h-32 w-full max-w-[52px] items-end justify-center gap-1">
+                          <div
+                            className="w-5 rounded-t-lg bg-forest transition-all"
+                            style={{ height: `${viewPct}%` }}
+                            title={`${pt.visitDate}: ${pt.totalViews} lượt xem`}
+                          />
+                          <div
+                            className="w-4 rounded-t-lg bg-badge-teal transition-all"
+                            style={{ height: `${uniqPct}%` }}
+                            title={`${pt.visitDate}: ${pt.uniqueVisitors} khách duy nhất`}
+                          />
+                        </div>
+                        <span className="text-[10px] font-bold text-sage">{pt.visitDate.slice(5)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+      {/* ==================== TAB 2: QUẢN LÝ MÓN & KIỂM DUYỆT ==================== */}
+      {tab === 'DISHES' && (
+        <div className="space-y-4 rounded-[28px] border border-sand-border bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-2xl font-black text-forest">Quản lý &amp; Kiểm duyệt Món ăn ({dishTotalElements})</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                resetDishForm();
+                setShowDishForm((v) => !v);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-lime-pop px-5 py-2.5 text-xs font-extrabold text-[#14433D] hover:bg-lime-deep"
+            >
+              <Plus className="h-4 w-4" /> Thêm món mới
+            </button>
+          </div>
+
+          {showDishForm && (
+            <div className="space-y-4 rounded-2xl border-2 border-forest/30 bg-cream p-5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-lg font-black text-forest">
+                  {editingDishId ? `Chỉnh sửa món #${editingDishId}` : 'Admin tạo món mới'}
+                </h3>
+                <button type="button" onClick={() => setShowDishForm(false)} className="text-xs font-extrabold text-sage">
+                  Đóng ✕
+                </button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <input
+                  type="text"
+                  value={dName}
+                  onChange={(e) => setDName(e.target.value)}
+                  placeholder="Tên món ăn / đồ uống *"
+                  className="sm:col-span-2 rounded-full border border-sand-border bg-white px-4 py-2 text-sm font-bold text-forest"
+                />
+                <select
+                  value={dItemType}
+                  onChange={(e) => setDItemType(e.target.value as ItemType)}
+                  className="rounded-full border border-sand-border bg-white px-3 py-2 text-xs font-bold text-forest"
+                >
+                  <option value="FOOD">Món ăn (FOOD)</option>
+                  <option value="DRINK">Đồ uống (DRINK)</option>
+                </select>
+                <select
+                  value={dCuisine}
+                  onChange={(e) => setDCuisine(e.target.value as CuisineType)}
+                  className="rounded-full border border-sand-border bg-white px-3 py-2 text-xs font-bold text-forest"
+                >
+                  <option value="VIET">Việt</option>
+                  <option value="ASIA">Á</option>
+                  <option value="EUROPE">Âu</option>
+                  <option value="OTHER">Khác</option>
+                </select>
+                <select
+                  value={dMode}
+                  onChange={(e) => setDMode(e.target.value as DishMode)}
+                  className="rounded-full border border-sand-border bg-white px-3 py-2 text-xs font-bold text-forest"
+                >
+                  <option value="BOTH">Cả 2 (BOTH)</option>
+                  <option value="COOK">Tự làm (COOK)</option>
+                  <option value="EAT_OUT">Ra quán (EAT_OUT)</option>
+                </select>
+                <input
+                  type="number"
+                  value={dCookPrice}
+                  onChange={(e) => setDCookPrice(e.target.value)}
+                  placeholder="Giá tự nấu (đ)"
+                  className="rounded-full border border-sand-border bg-white px-3 py-2 text-xs font-bold text-forest"
+                />
+                <input
+                  type="number"
+                  value={dEatMin}
+                  onChange={(e) => setDEatMin(e.target.value)}
+                  placeholder="Ăn ngoài Min (đ)"
+                  className="rounded-full border border-sand-border bg-white px-3 py-2 text-xs font-bold text-forest"
+                />
+                <input
+                  type="number"
+                  value={dEatMax}
+                  onChange={(e) => setDEatMax(e.target.value)}
+                  placeholder="Ăn ngoài Max (đ)"
+                  className="rounded-full border border-sand-border bg-white px-3 py-2 text-xs font-bold text-forest"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  type="text"
+                  value={dImageUrl}
+                  onChange={(e) => setDImageUrl(e.target.value)}
+                  placeholder="URL ảnh (hoặc upload bên cạnh)"
+                  className="min-w-[220px] flex-1 rounded-full border border-sand-border bg-white px-4 py-2 text-xs font-semibold text-forest"
+                />
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-forest bg-white px-4 py-2 text-xs font-extrabold text-forest">
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  {uploadingDishImg ? 'Đang tải…' : 'Upload ảnh'}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      setUploadingDishImg(true);
+                      try {
+                        const up = await adminApi.uploadDishImage(f);
+                        setDImageUrl(up.imageUrl);
+                      } catch (err) {
+                        setError(toApiError(err).message);
+                      } finally {
+                        setUploadingDishImg(false);
+                      }
+                    }}
+                  />
+                </label>
+                <label className="inline-flex items-center gap-1.5 text-xs font-extrabold text-forest">
+                  <input type="checkbox" checked={dRep} onChange={(e) => setDRep(e.target.checked)} className="accent-forest" />
+                  Đưa vào Vòng quay đại diện
+                </label>
+              </div>
+
+              {/* Nguyên liệu của món */}
+              <div className="space-y-2 rounded-xl border border-sand-border bg-white p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={dAddIngId}
+                    onChange={(e) => setDAddIngId(e.target.value)}
+                    className="min-w-[200px] flex-1 rounded-full border border-sand-border bg-cream px-3 py-1.5 text-xs font-bold text-forest"
+                  >
+                    <option value="">— Chọn thêm nguyên liệu vào món —</option>
+                    {ingredients.map((ing) => (
+                      <option key={ing.id} value={ing.id}>
+                        {ing.name} (~{Math.round(ing.referencePriceVnd)}đ/{ing.defaultUnit})
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const ing = ingredients.find((x) => String(x.id) === dAddIngId);
+                      if (!ing || dIngRows.some((r) => r.ingredientId === ing.id)) return;
+                      setDIngRows((p) => [
+                        ...p,
+                        { ingredientId: ing.id, quantity: 1, unit: ing.defaultUnit, estimatedPriceVnd: Math.round(ing.referencePriceVnd) },
+                      ]);
+                      setDAddIngId('');
+                    }}
+                    className="rounded-full bg-forest px-4 py-1.5 text-xs font-extrabold text-white"
+                  >
+                    + Thêm
+                  </button>
+                </div>
+                {dIngRows.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {dIngRows.map((row) => {
+                      const meta = ingredients.find((i) => i.id === row.ingredientId);
+                      return (
+                        <span key={row.ingredientId} className="inline-flex items-center gap-1 rounded-full bg-cream px-3 py-1 text-xs font-bold text-forest border border-sand-border">
+                          {meta?.name ?? `#${row.ingredientId}`} ({row.quantity} {row.unit})
+                          <button type="button" onClick={() => setDIngRows((p) => p.filter((x) => x.ingredientId !== row.ingredientId))} className="text-crimson">
+                            ×
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <textarea
+                rows={3}
+                value={dInstructions}
+                onChange={(e) => setDInstructions(e.target.value)}
+                placeholder="Các bước chế biến (mỗi dòng 1 bước)…"
+                className="w-full rounded-2xl border border-sand-border bg-white p-3 text-xs font-semibold text-forest"
+              />
+
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={handleSaveDish} className="rounded-full bg-forest px-6 py-2 text-xs font-extrabold text-white">
+                  {editingDishId ? 'Lưu cập nhật món' : 'Tạo món (APPROVED)'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Bộ lọc */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[200px] flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-sage" />
+              <input
+                type="text"
+                value={dishSearch}
+                onChange={(e) => {
+                  setDishSearch(e.target.value);
+                  setDishPage(0);
+                }}
+                placeholder="Tìm tên món hoặc tác giả…"
+                className="w-full rounded-full border border-sand-border bg-cream py-2 pr-4 pl-9 text-xs font-semibold text-forest"
+              />
+            </div>
+            {(['ALL', 'FOOD', 'DRINK'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => {
+                  setDishTypeFilter(t);
+                  setDishPage(0);
+                }}
+                className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${
+                  dishTypeFilter === t ? 'bg-badge-teal text-white' : 'border border-sand-border bg-cream text-forest'
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+            {(['PENDING', 'APPROVED', 'REJECTED', 'ALL'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => {
+                  setDishStatusFilter(st);
+                  setDishPage(0);
+                }}
+                className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${
+                  dishStatusFilter === st ? 'bg-forest text-white' : 'border border-sand-border bg-cream text-forest'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
           </div>
 
           {dishes.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-sand-border bg-cream p-8 text-center text-sm text-sage">
-              Không có bài đăng nào ở trạng thái {dishStatusFilter}.
+              Không có món nào khớp bộ lọc hiện tại.
             </div>
           ) : (
             <div className="space-y-4">
@@ -302,14 +985,14 @@ export function AdminModerationPage() {
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="flex items-start gap-3.5">
                         {d.imageUrl && (
-                          <img src={d.imageUrl} alt={d.name} className="h-20 w-20 rounded-xl border border-sand-border object-cover" />
+                          <img src={d.imageUrl} alt={d.name} className="h-18 w-18 rounded-xl border border-sand-border object-cover" />
                         )}
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-forest border border-sand-border">
+                            <span className="rounded-full border border-sand-border bg-white px-2.5 py-0.5 text-xs font-extrabold text-forest">
                               {d.itemType === 'DRINK' ? '🧋 Đồ uống' : '🍽️ Món ăn'} • {d.cuisineType}
                             </span>
-                            <span className="rounded-full bg-lime-pop px-2.5 py-0.5 text-xs font-extrabold text-forest">
+                            <span className="rounded-full bg-lime-pop px-2.5 py-0.5 text-xs font-extrabold text-[#14433D]">
                               {d.status}
                             </span>
                             {d.representative && (
@@ -338,18 +1021,35 @@ export function AdminModerationPage() {
                         </div>
                       </div>
 
-                      <label className="inline-flex items-center gap-2 rounded-full border border-sand-border bg-white px-3.5 py-1.5 text-xs font-bold text-forest">
-                        <input
-                          type="checkbox"
-                          checked={repFlags[d.id] ?? d.representative}
-                          onChange={(e) => setRepFlags((p) => ({ ...p, [d.id]: e.target.checked }))}
-                          className="accent-forest"
-                        />
-                        Đưa vào Vòng quay đại diện
-                      </label>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="inline-flex items-center gap-1.5 rounded-full border border-sand-border bg-white px-3 py-1.5 text-xs font-bold text-forest">
+                          <input
+                            type="checkbox"
+                            checked={repFlags[d.id] ?? d.representative}
+                            onChange={(e) => setRepFlags((p) => ({ ...p, [d.id]: e.target.checked }))}
+                            className="accent-forest"
+                          />
+                          Đại diện
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => void openEditDish(d)}
+                          className="rounded-full border border-sand-border bg-white p-2 text-forest hover:border-forest"
+                          aria-label="Sửa món"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteDish(d)}
+                          className="rounded-full border border-sand-border bg-white p-2 text-crimson hover:bg-health-danger-bg"
+                          aria-label="Xóa món"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
 
-                    {/* Ô lý do từ chối (bắt buộc >= 10 ký tự theo BR-07) */}
                     <div className="mt-4 space-y-2">
                       <div className="flex items-center justify-between text-xs font-bold text-sage">
                         <span>Lý do từ chối (Bắt buộc ≥ 10 ký tự nếu bấm Từ chối — BR-07):</span>
@@ -388,10 +1088,95 @@ export function AdminModerationPage() {
               })}
             </div>
           )}
+
+          {dishTotalPages > 1 && (
+            <div className="flex items-center justify-center gap-2 pt-2">
+              <button
+                type="button"
+                disabled={dishPage <= 0}
+                onClick={() => setDishPage((p) => Math.max(0, p - 1))}
+                className="inline-flex items-center gap-1 rounded-full border border-sand-border bg-white px-4 py-1.5 text-xs font-extrabold text-forest disabled:opacity-40"
+              >
+                <ChevronLeft className="h-4 w-4" /> Trước
+              </button>
+              <span className="text-xs font-bold text-sage">
+                Trang <b className="text-forest">{dishPage + 1}</b> / {dishTotalPages}
+              </span>
+              <button
+                type="button"
+                disabled={dishPage + 1 >= dishTotalPages}
+                onClick={() => setDishPage((p) => Math.min(dishTotalPages - 1, p + 1))}
+                className="inline-flex items-center gap-1 rounded-full border border-sand-border bg-white px-4 py-1.5 text-xs font-extrabold text-forest disabled:opacity-40"
+              >
+                Sau <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {/* ==================== TAB 2: XỬ LÝ BÁO CÁO VI PHẠM (US-12) ==================== */}
+      {/* ==================== TAB 3: QUẢN LÝ NGƯỜI DÙNG (USER ROLE ONLY) ==================== */}
+      {tab === 'USERS' && (
+        <div className="space-y-4 rounded-[28px] border border-sand-border bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-2xl font-black text-forest">Quản lý Tài khoản Người dùng ({users.length})</h2>
+            <div className="flex flex-wrap gap-2">
+              <input
+                type="text"
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder="Tìm tên hoặc email…"
+                className="rounded-full border border-sand-border bg-cream px-4 py-1.5 text-xs font-semibold text-forest"
+              />
+              {(['ALL', 'ACTIVE', 'LOCKED'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setUserActiveFilter(f)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${
+                    userActiveFilter === f ? 'bg-forest text-white' : 'border border-sand-border bg-cream text-forest'
+                  }`}
+                >
+                  {f === 'ALL' ? 'Tất cả' : f === 'ACTIVE' ? 'Đang hoạt động' : 'Đã khóa'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {users.map((u) => (
+              <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sand-border bg-cream px-4 py-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-extrabold text-forest">{u.fullName}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${u.active ? 'bg-health-safe-bg text-health-safe' : 'bg-health-danger-bg text-health-danger'}`}>
+                      {u.active ? 'Hoạt động' : 'Đã khóa'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-sage">
+                    {u.email} • {u.authProvider} • Đã đăng {u.dishesCount} món
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busyId === u.id}
+                  onClick={() => void handleToggleUserStatus(u)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold transition ${
+                    u.active
+                      ? 'border border-crimson bg-white text-crimson hover:bg-health-danger-bg'
+                      : 'bg-health-safe text-white hover:opacity-90'
+                  }`}
+                >
+                  {u.active ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+                  {u.active ? 'Khóa tài khoản' : 'Mở khóa'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== TAB 4: BÁO CÁO VI PHẠM ==================== */}
       {tab === 'REPORTS' && (
         <div className="space-y-4 rounded-[28px] border border-sand-border bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -420,30 +1205,26 @@ export function AdminModerationPage() {
             <div className="space-y-3">
               {reports.map((r) => (
                 <div key={r.id} className="rounded-2xl border border-sand-border bg-cream p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-health-danger-bg px-2.5 py-0.5 text-xs font-extrabold text-health-danger">
-                          {REASON_LABELS[r.reason] ?? r.reason}
-                        </span>
-                        <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-forest border border-sand-border">
-                          {r.status}
-                        </span>
-                      </div>
-                      <h3 className="font-display mt-1 text-xl font-black text-forest">
-                        Món bị báo cáo: {r.dishName} ({r.dishStatus})
-                      </h3>
-                      <p className="text-xs text-sage">
-                        Người báo cáo: <b className="text-forest">{r.reporterName}</b> ({r.reporterEmail}) • Tác giả món:{' '}
-                        <b className="text-forest">{r.dishAuthorName}</b> {r.dishAuthorActive ? '(Đang hoạt động)' : '(Đã bị khóa)'}
-                      </p>
-                      {r.description && (
-                        <p className="mt-2 rounded-xl bg-white p-3 text-sm text-forest border border-sand-border">
-                          &ldquo;{r.description}&rdquo;
-                        </p>
-                      )}
-                    </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-health-danger-bg px-2.5 py-0.5 text-xs font-extrabold text-health-danger">
+                      {REASON_LABELS[r.reason] ?? r.reason}
+                    </span>
+                    <span className="rounded-full border border-sand-border bg-white px-2.5 py-0.5 text-xs font-extrabold text-forest">
+                      {r.status}
+                    </span>
                   </div>
+                  <h3 className="font-display mt-1 text-xl font-black text-forest">
+                    Món bị báo cáo: {r.dishName} ({r.dishStatus})
+                  </h3>
+                  <p className="text-xs text-sage">
+                    Người báo cáo: <b className="text-forest">{r.reporterName}</b> ({r.reporterEmail}) • Tác giả:{' '}
+                    <b className="text-forest">{r.dishAuthorName}</b> {r.dishAuthorActive ? '(Hoạt động)' : '(Đã khóa)'}
+                  </p>
+                  {r.description && (
+                    <p className="mt-2 rounded-xl border border-sand-border bg-white p-3 text-sm text-forest">
+                      &ldquo;{r.description}&rdquo;
+                    </p>
+                  )}
 
                   {r.status === 'OPEN' && (
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-sand-border pt-3">
@@ -455,7 +1236,7 @@ export function AdminModerationPage() {
                             onChange={(e) => setHideDishFlags((p) => ({ ...p, [r.id]: e.target.checked }))}
                             className="accent-crimson"
                           />
-                          Ẩn bài vi phạm (chuyển REJECTED)
+                          Ẩn bài vi phạm
                         </label>
                         <label className="inline-flex items-center gap-1.5 text-health-danger">
                           <input
@@ -464,7 +1245,7 @@ export function AdminModerationPage() {
                             onChange={(e) => setLockAuthorFlags((p) => ({ ...p, [r.id]: e.target.checked }))}
                             className="accent-crimson"
                           />
-                          <Lock className="h-3.5 w-3.5" /> Khóa tài khoản spam (`is_active = false`)
+                          <Lock className="h-3.5 w-3.5" /> Khóa tài khoản tác giả
                         </label>
                       </div>
                       <div className="flex gap-2">
@@ -472,17 +1253,17 @@ export function AdminModerationPage() {
                           type="button"
                           disabled={busyId === r.id}
                           onClick={() => handleReportAction(r, 'DISMISSED')}
-                          className="rounded-full border border-sand-border bg-white px-4 py-2 text-xs font-extrabold text-sage hover:text-forest"
+                          className="rounded-full border border-sand-border bg-white px-4 py-2 text-xs font-extrabold text-sage"
                         >
-                          Bỏ qua (DISMISSED)
+                          Bỏ qua
                         </button>
                         <button
                           type="button"
                           disabled={busyId === r.id}
                           onClick={() => handleReportAction(r, 'RESOLVED')}
-                          className="rounded-full bg-crimson px-5 py-2 text-xs font-extrabold text-white hover:bg-crimson-deep"
+                          className="rounded-full bg-crimson px-5 py-2 text-xs font-extrabold text-white"
                         >
-                          Xác nhận xử lý (RESOLVED)
+                          Xác nhận xử lý
                         </button>
                       </div>
                     </div>
@@ -494,10 +1275,9 @@ export function AdminModerationPage() {
         </div>
       )}
 
-      {/* ==================== TAB 3: CRUD NGUYÊN LIỆU CHUẨN (US-11) ==================== */}
+      {/* ==================== TAB 5: NGUYÊN LIỆU CHUẨN ==================== */}
       {tab === 'INGREDIENTS' && (
         <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-          {/* Form Thêm / Sửa nguyên liệu */}
           <div className="h-fit space-y-4 rounded-[28px] border border-sand-border bg-white p-6">
             <h2 className="font-display text-xl font-black text-forest">
               {editingIngId ? `Sửa nguyên liệu #${editingIngId}` : 'Thêm nguyên liệu chuẩn mới'}
@@ -507,36 +1287,17 @@ export function AdminModerationPage() {
                 type="text"
                 value={ingName}
                 onChange={(e) => setIngName(e.target.value)}
-                placeholder="Tên nguyên liệu (VD: Hạt chia, Phô mai cheddar...)"
+                placeholder="Tên nguyên liệu"
                 className="w-full rounded-full border border-sand-border bg-cream px-4 py-2.5 text-sm font-semibold text-forest"
               />
               <div className="grid grid-cols-3 gap-2">
-                <input
-                  type="text"
-                  value={ingCategory}
-                  onChange={(e) => setIngCategory(e.target.value)}
-                  placeholder="Danh mục"
-                  className="rounded-full border border-sand-border bg-cream px-3 py-2 text-xs font-bold text-forest"
-                />
-                <input
-                  type="text"
-                  value={ingUnit}
-                  onChange={(e) => setIngUnit(e.target.value)}
-                  placeholder="Đơn vị"
-                  className="rounded-full border border-sand-border bg-cream px-3 py-2 text-xs font-bold text-forest"
-                />
-                <input
-                  type="number"
-                  min={0}
-                  value={ingPrice}
-                  onChange={(e) => setIngPrice(e.target.value)}
-                  placeholder="Giá VNĐ"
-                  className="rounded-full border border-sand-border bg-cream px-3 py-2 text-xs font-bold text-forest"
-                />
+                <input type="text" value={ingCategory} onChange={(e) => setIngCategory(e.target.value)} placeholder="Danh mục" className="rounded-full border border-sand-border bg-cream px-3 py-2 text-xs font-bold text-forest" />
+                <input type="text" value={ingUnit} onChange={(e) => setIngUnit(e.target.value)} placeholder="Đơn vị" className="rounded-full border border-sand-border bg-cream px-3 py-2 text-xs font-bold text-forest" />
+                <input type="number" min={0} value={ingPrice} onChange={(e) => setIngPrice(e.target.value)} placeholder="Giá VNĐ" className="rounded-full border border-sand-border bg-cream px-3 py-2 text-xs font-bold text-forest" />
               </div>
 
               <div>
-                <p className="mb-1.5 text-xs font-extrabold text-health-danger uppercase">Gắn nhãn Dị ứng (FORBIDDEN):</p>
+                <p className="mb-1.5 text-xs font-extrabold text-health-danger uppercase">Gắn nhãn Dị ứng:</p>
                 <div className="flex flex-wrap gap-1.5">
                   {allergiesCatalog.map((t) => (
                     <button
@@ -544,9 +1305,7 @@ export function AdminModerationPage() {
                       type="button"
                       onClick={() => toggleIngTag(t.id)}
                       className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                        ingTags.includes(t.id)
-                          ? 'bg-health-danger text-white'
-                          : 'border border-sand-border bg-cream text-forest'
+                        ingTags.includes(t.id) ? 'bg-health-danger text-white' : 'border border-sand-border bg-cream text-forest'
                       }`}
                     >
                       {t.name}
@@ -556,7 +1315,7 @@ export function AdminModerationPage() {
               </div>
 
               <div>
-                <p className="mb-1.5 text-xs font-extrabold text-health-warn uppercase">Gắn nhãn Bệnh lý (WARNING):</p>
+                <p className="mb-1.5 text-xs font-extrabold text-health-warn uppercase">Gắn nhãn Bệnh lý:</p>
                 <div className="flex flex-wrap gap-1.5">
                   {conditionsCatalog.map((t) => (
                     <button
@@ -564,9 +1323,7 @@ export function AdminModerationPage() {
                       type="button"
                       onClick={() => toggleIngTag(t.id)}
                       className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                        ingTags.includes(t.id)
-                          ? 'bg-health-warn text-white'
-                          : 'border border-sand-border bg-cream text-forest'
+                        ingTags.includes(t.id) ? 'bg-health-warn text-white' : 'border border-sand-border bg-cream text-forest'
                       }`}
                     >
                       {t.name}
@@ -584,11 +1341,7 @@ export function AdminModerationPage() {
                   <Plus className="h-4 w-4" /> {editingIngId ? 'Lưu cập nhật' : 'Thêm nguyên liệu'}
                 </button>
                 {editingIngId && (
-                  <button
-                    type="button"
-                    onClick={resetIngForm}
-                    className="rounded-full border border-sand-border px-4 py-2.5 text-xs font-bold text-sage"
-                  >
+                  <button type="button" onClick={resetIngForm} className="rounded-full border border-sand-border px-4 py-2.5 text-xs font-bold text-sage">
                     Hủy
                   </button>
                 )}
@@ -596,15 +1349,11 @@ export function AdminModerationPage() {
             </div>
           </div>
 
-          {/* Danh sách nguyên liệu chuẩn */}
           <div className="space-y-2.5 rounded-[28px] border border-sand-border bg-white p-6">
             <h2 className="font-display text-xl font-black text-forest">Danh mục nguyên liệu chuẩn ({ingredients.length})</h2>
             <div className="max-h-[540px] space-y-2 overflow-y-auto pr-1">
               {ingredients.map((ing) => (
-                <div
-                  key={ing.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sand-border bg-cream px-4 py-3"
-                >
+                <div key={ing.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sand-border bg-cream px-4 py-3">
                   <div>
                     <p className="text-sm font-extrabold text-forest">
                       {ing.name}{' '}
@@ -636,7 +1385,7 @@ export function AdminModerationPage() {
                         setIngPrice(String(Math.round(ing.referencePriceVnd)));
                         setIngTags(ing.healthTagIds);
                       }}
-                      className="rounded-full border border-sand-border bg-white p-2 text-forest hover:bg-pop-mint"
+                      className="rounded-full border border-sand-border bg-white p-2 text-forest"
                       aria-label="Sửa nguyên liệu"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
@@ -644,7 +1393,7 @@ export function AdminModerationPage() {
                     <button
                       type="button"
                       onClick={() => handleDeleteIngredient(ing)}
-                      className="rounded-full border border-sand-border bg-white p-2 text-health-danger hover:bg-health-danger-bg"
+                      className="rounded-full border border-sand-border bg-white p-2 text-health-danger"
                       aria-label="Xóa nguyên liệu"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -656,6 +1405,8 @@ export function AdminModerationPage() {
           </div>
         </div>
       )}
-    </section>
+        </div>
+      </main>
+    </div>
   );
 }

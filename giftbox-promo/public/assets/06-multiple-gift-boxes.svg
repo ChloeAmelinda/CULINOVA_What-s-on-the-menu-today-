@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <defs>
+    <pattern id="s1" width="32" height="32" patternUnits="userSpaceOnUse">
+      <rect width="32" height="32" fill="#F04491"/>
+      <rect width="14" height="32" fill="#F8B8D0"/>
+    </pattern>
+    <filter id="sh" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#2A0310" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+  <!-- Small box left -->
+  <g transform="translate(80 230) rotate(-8)" filter="url(#sh)">
+    <rect x="0" y="30" width="150" height="130" rx="18" fill="url(#s1)"/>
+    <rect x="-8" y="10" width="166" height="34" rx="12" fill="url(#s1)"/>
+    <rect x="62" y="10" width="26" height="150" fill="#18A83E"/>
+    <ellipse cx="62" cy="4" rx="22" ry="14" transform="rotate(-18 62 4)" fill="#22C55E"/>
+    <ellipse cx="88" cy="4" rx="22" ry="14" transform="rotate(18 88 4)" fill="#18A83E"/>
+  </g>
+  <!-- Tall box center -->
+  <g transform="translate(290 95)" filter="url(#sh)">
+    <rect x="0" y="45" width="210" height="270" rx="24" fill="url(#s1)"/>
+    <rect x="-12" y="16" width="234" height="44" rx="15" fill="url(#s1)"/>
+    <rect x="86" y="16" width="38" height="299" fill="#18A83E"/>
+    <ellipse cx="84" cy="8" rx="34" ry="20" transform="rotate(-18 84 8)" fill="#22C55E"/>
+    <ellipse cx="126" cy="8" rx="34" ry="20" transform="rotate(18 126 8)" fill="#18A83E"/>
+  </g>
+  <!-- Wide box right -->
+  <g transform="translate(550 215) rotate(7)" filter="url(#sh)">
+    <rect x="0" y="32" width="180" height="140" rx="20" fill="url(#s1)"/>
+    <rect x="-8" y="10" width="196" height="36" rx="12" fill="url(#s1)"/>
+    <rect x="76" y="10" width="28" height="162" fill="#18A83E"/>
+    <ellipse cx="75" cy="4" rx="24" ry="15" transform="rotate(-18 75 4)" fill="#22C55E"/>
+    <ellipse cx="105" cy="4" rx="24" ry="15" transform="rotate(18 105 4)" fill="#18A83E"/>
+  </g>
+</svg>
+

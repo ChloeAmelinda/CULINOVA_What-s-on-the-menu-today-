@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Clock, KeyRound, MailCheck, RefreshCw } from 'lucide-react';
-import { authApi, toApiError, type OtpSentResponse } from '../api/client';
+import { authApi, getHomeRouteForRole, toApiError, type OtpSentResponse } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { OtpInput } from '../components/OtpInput';
 import { AuthCard, ErrorBox } from './LoginPage';
@@ -45,8 +45,9 @@ export function VerifyOtpPage() {
     if (otp.length !== 6) return setError('Vui lòng nhập đủ 6 chữ số.');
     setBusy(true);
     try {
-      setSession(await authApi.verifyOtp({ email, otp }));
-      navigate('/');
+      const res = await authApi.verifyOtp({ email, otp });
+      setSession(res);
+      navigate(getHomeRouteForRole(res.user.role), { replace: true });
     } catch (err) {
       setError(toApiError(err).message);
     } finally {

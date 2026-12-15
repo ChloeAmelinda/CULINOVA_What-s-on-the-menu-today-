@@ -1,5 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { authApi, tokenStore, type AuthResponse, type UserDto } from '../api/client';
+import {
+  AUTH_EXPIRED_EVENT,
+  SESSION_REFRESHED_EVENT,
+  authApi,
+  tokenStore,
+  type AuthResponse,
+  type UserDto,
+} from '../api/client';
 
 interface AuthContextValue {
   user: UserDto | null;
@@ -14,6 +21,20 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserDto | null>(null);
   const [loading, setLoading] = useState<boolean>(() => tokenStore.get() !== null);
+
+  useEffect(() => {
+    const onExpired = () => setUser(null);
+    const onRefreshed = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ user?: UserDto }>).detail;
+      if (detail?.user) setUser(detail.user);
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    window.addEventListener(SESSION_REFRESHED_EVENT, onRefreshed);
+    return () => {
+      window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
+      window.removeEventListener(SESSION_REFRESHED_EVENT, onRefreshed);
+    };
+  }, []);
 
   useEffect(() => {
     if (!tokenStore.get()) return;

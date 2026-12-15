@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { currencyApi, type RateItem } from '../api/client';
+import { useAuth } from '../auth/AuthContext';
 import type { CurrencyCode } from '../types/culinova';
 
 const STORAGE_KEY = 'culinova.currency';
@@ -29,6 +30,7 @@ interface CurrencyContextValue {
 const CurrencyContext = createContext<CurrencyContextValue | null>(null);
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {
+  const { user, loading: authLoading } = useAuth();
   const [currency, setCurrencyState] = useState<CurrencyCode>(() => {
     const saved = localStorage.getItem(STORAGE_KEY) as CurrencyCode | null;
     return saved && saved in FALLBACK_RATES ? saved : 'VND';
@@ -38,6 +40,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
   const [pppDisclaimer, setPppDisclaimer] = useState('Giá tham khảo quy đổi từ thị trường Việt Nam');
 
   useEffect(() => {
+    if (authLoading || user?.role === 'ADMIN') return;
     currencyApi
       .getRates()
       .then((res) => {
@@ -56,7 +59,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
       .catch(() => {
         // giữ tỷ giá fallback nếu backend chưa sẵn sàng
       });
-  }, []);
+  }, [authLoading, user?.role]);
 
   const setCurrency = useCallback((c: CurrencyCode) => {
     localStorage.setItem(STORAGE_KEY, c);

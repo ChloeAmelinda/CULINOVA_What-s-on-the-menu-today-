@@ -1,5 +1,26 @@
 import axios from 'axios';
 import type { CurrencyCode, CuisineType, DishMode, ItemType } from '../types/culinova';
+import axiosClient, {
+  API_BASE_URL,
+  AUTH_EXPIRED_EVENT,
+  GOOGLE_CLIENT_ID_ENV,
+  SESSION_REFRESHED_EVENT,
+  SUPABASE_ANON_KEY,
+  SUPABASE_URL,
+  getHomeRouteForRole,
+  tokenStore,
+} from './axiosClient';
+
+export {
+  API_BASE_URL,
+  AUTH_EXPIRED_EVENT,
+  GOOGLE_CLIENT_ID_ENV,
+  SESSION_REFRESHED_EVENT,
+  SUPABASE_ANON_KEY,
+  SUPABASE_URL,
+  getHomeRouteForRole,
+  tokenStore,
+};
 
 export interface UserDto {
   id: number;
@@ -89,10 +110,60 @@ export interface DishCardDto {
   eatOutMaxPriceVnd: number | null;
   prepTimeMins: number | null;
   representative: boolean;
+  authorId?: number | null;
   authorName: string;
+  avgRating?: number;
+  reviewCount?: number;
   healthStatus: 'SAFE' | 'WARN' | 'DANGER';
   allergenWarnings: HealthWarningDto[];
   conditionWarnings: HealthWarningDto[];
+}
+
+export interface DishReviewItemDto {
+  id: number;
+  dishId: number;
+  userId: number;
+  userName: string;
+  userAvatarUrl?: string | null;
+  isAuthor: boolean;
+  parentId: number | null;
+  rating: number | null;
+  comment: string;
+  isHidden: boolean;
+  createdAt: string;
+  updatedAt: string;
+  replies: DishReviewItemDto[];
+}
+
+export interface DishReviewPageResponse {
+  dishId: number;
+  avgRating: number;
+  reviewCount: number;
+  ratingDistribution: Record<string, number>;
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  reviews: DishReviewItemDto[];
+}
+
+export interface SiteReviewItemDto {
+  id: number;
+  userId: number;
+  userName: string;
+  userAvatarUrl?: string | null;
+  rating: number;
+  tags: string[];
+  comment: string | null;
+  isFeatured: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SiteReviewsResponse {
+  avgRating: number;
+  totalReviews: number;
+  featuredReviews: SiteReviewItemDto[];
 }
 
 export interface BlockedMatchDto {
@@ -251,6 +322,85 @@ export interface AdminDishDto {
   detectedConditions: string[];
 }
 
+export interface AdminDishPageDto {
+  items: AdminDishDto[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface AdminDishIngredientDetailDto {
+  ingredientId: number;
+  name: string;
+  quantity: number;
+  unit: string;
+  estimatedPriceVnd: number;
+  healthTagIds: number[];
+}
+
+export interface AdminDishDetailDto {
+  summary: AdminDishDto;
+  instructions: string[];
+  ingredients: AdminDishIngredientDetailDto[];
+}
+
+export interface AdminDishUpsertPayload {
+  name: string;
+  imageUrl?: string | null;
+  itemType: ItemType;
+  cuisineType: CuisineType;
+  mode: DishMode;
+  estimatedCookPriceVnd?: number | null;
+  eatOutMinPriceVnd?: number | null;
+  eatOutMaxPriceVnd?: number | null;
+  prepTimeMins?: number | null;
+  instructions?: string[];
+  isRepresentative?: boolean;
+  status?: 'PENDING' | 'APPROVED' | 'REJECTED';
+  ingredients?: {
+    ingredientId: number;
+    quantity: number;
+    unit: string;
+    estimatedPriceVnd?: number | null;
+    healthTagIds?: number[];
+  }[];
+}
+
+export interface DailyVisitPointDto {
+  visitDate: string;
+  totalViews: number;
+  uniqueVisitors: number;
+}
+
+export interface AdminDashboardStatsDto {
+  todayViews: number;
+  todayUniqueVisitors: number;
+  last7DaysViews: number;
+  last7DaysUniqueVisitors: number;
+  totalViews: number;
+  totalUniqueVisitors: number;
+  dailySeries: DailyVisitPointDto[];
+  totalUsers: number;
+  totalApprovedFoods: number;
+  totalApprovedDrinks: number;
+  totalApprovedDishes: number;
+  pendingDishesCount: number;
+  openReportsCount: number;
+}
+
+export interface AdminUserDto {
+  id: number;
+  fullName: string;
+  email: string;
+  avatarUrl?: string | null;
+  authProvider: string;
+  preferredCurrency: string;
+  active: boolean;
+  createdAt: string;
+  dishesCount: number;
+}
+
 export interface AdminIngredientDto {
   id: number;
   name: string;
@@ -297,28 +447,7 @@ export interface AiAssistResponse {
   substitutions: SubstitutionTip[];
 }
 
-const TOKEN_KEY = 'culinova.tokens';
-
-export const tokenStore = {
-  get: (): { accessToken: string; refreshToken: string } | null => {
-    const raw = localStorage.getItem(TOKEN_KEY);
-    return raw ? JSON.parse(raw) : null;
-  },
-  set: (accessToken: string, refreshToken: string) =>
-    localStorage.setItem(TOKEN_KEY, JSON.stringify({ accessToken, refreshToken })),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
-};
-
-export const apiClient = axios.create({
-  baseURL: '/api/v1',
-  headers: { 'Content-Type': 'application/json' },
-});
-
-apiClient.interceptors.request.use((config) => {
-  const t = tokenStore.get();
-  if (t) config.headers.Authorization = `Bearer ${t.accessToken}`;
-  return config;
-});
+export const apiClient = axiosClient;
 
 export function toApiError(e: unknown): ApiError {
   if (axios.isAxiosError(e)) {
@@ -344,6 +473,8 @@ export const authApi = {
     apiClient.post<OtpSentResponse>('/auth/resend-otp', b).then((r) => r.data),
   login: (b: { email: string; password: string }) =>
     apiClient.post<AuthResponse>('/auth/login', b).then((r) => r.data),
+  refresh: (refreshToken: string) =>
+    apiClient.post<AuthResponse>('/auth/refresh', { refreshToken }).then((r) => r.data),
   me: () => apiClient.get<UserDto>('/auth/me').then((r) => r.data),
   googleConfig: () =>
     apiClient.get<{ enabled: boolean; clientId: string }>('/auth/google/config').then((r) => r.data),
@@ -441,9 +572,38 @@ export const reportApi = {
     apiClient.post<ReportDto>('/reports', b).then((r) => r.data),
 };
 
+export const reviewApi = {
+  getDishReviews: (dishId: number | string, page = 0, size = 10) =>
+    apiClient
+      .get<DishReviewPageResponse>(`/dishes/${dishId}/reviews`, { params: { page, size } })
+      .then((r) => r.data),
+  createDishReview: (
+    dishId: number | string,
+    body: { parentId?: number | null; rating?: number | null; comment: string },
+  ) => apiClient.post<DishReviewItemDto>(`/dishes/${dishId}/reviews`, body).then((r) => r.data),
+  updateDishReview: (
+    dishId: number | string,
+    reviewId: number,
+    body: { rating?: number | null; comment: string },
+  ) => apiClient.put<DishReviewItemDto>(`/dishes/${dishId}/reviews/${reviewId}`, body).then((r) => r.data),
+  deleteDishReview: (dishId: number | string, reviewId: number) =>
+    apiClient.delete<{ deleted: boolean; id: number; dishId: number }>(`/dishes/${dishId}/reviews/${reviewId}`).then((r) => r.data),
+  getSiteReviews: () => apiClient.get<SiteReviewsResponse>('/site-reviews').then((r) => r.data),
+  upsertSiteReview: (body: { rating: number; tags?: string[]; comment?: string }) =>
+    apiClient.post<SiteReviewItemDto>('/site-reviews', body).then((r) => r.data),
+};
+
 export const adminApi = {
-  listDishes: (status: string) =>
-    apiClient.get<AdminDishDto[]>(`/admin/dishes?status=${encodeURIComponent(status)}`).then((r) => r.data),
+  getDashboardStats: () => apiClient.get<AdminDashboardStatsDto>('/admin/dashboard/stats').then((r) => r.data),
+  listHealthTags: () =>
+    apiClient.get<{ allergies: HealthTagDto[]; conditions: HealthTagDto[] }>('/admin/health-tags').then((r) => r.data),
+  listDishes: (params: { page?: number; size?: number; status?: string; itemType?: string; search?: string }) =>
+    apiClient.get<AdminDishPageDto>('/admin/dishes', { params }).then((r) => r.data),
+  getDishDetail: (id: number) => apiClient.get<AdminDishDetailDto>(`/admin/dishes/${id}`).then((r) => r.data),
+  createDish: (b: AdminDishUpsertPayload) => apiClient.post<AdminDishDto>('/admin/dishes', b).then((r) => r.data),
+  updateDish: (id: number, b: AdminDishUpsertPayload) =>
+    apiClient.put<AdminDishDto>(`/admin/dishes/${id}`, b).then((r) => r.data),
+  deleteDish: (id: number) => apiClient.delete(`/admin/dishes/${id}`).then((r) => r.data),
   moderateDish: (id: number, b: { status: 'APPROVED' | 'REJECTED'; rejectReason?: string; isRepresentative?: boolean }) =>
     apiClient.patch<AdminDishDto>(`/admin/dishes/${id}/moderate`, b).then((r) => r.data),
   listIngredients: () => apiClient.get<AdminIngredientDto[]>('/admin/ingredients').then((r) => r.data),
@@ -465,12 +625,25 @@ export const adminApi = {
     },
   ) => apiClient.put<AdminIngredientDto>(`/admin/ingredients/${id}`, b).then((r) => r.data),
   deleteIngredient: (id: number) => apiClient.delete(`/admin/ingredients/${id}`).then((r) => r.data),
+  uploadDishImage: (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return apiClient
+      .post<{ imageUrl: string; filename: string; sizeBytes: number }>('/admin/uploads/dish-image', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((r) => r.data);
+  },
   listReports: (status: string) =>
     apiClient.get<ReportDto[]>(`/admin/reports?status=${encodeURIComponent(status)}`).then((r) => r.data),
   handleReport: (
     id: number,
     b: { status: 'RESOLVED' | 'DISMISSED'; hideDish: boolean; lockAuthor: boolean; hideReason?: string },
   ) => apiClient.patch<ReportDto>(`/admin/reports/${id}`, b).then((r) => r.data),
+  listUsers: (params?: { search?: string; active?: boolean }) =>
+    apiClient.get<AdminUserDto[]>('/admin/users', { params }).then((r) => r.data),
+  updateUserStatus: (id: number, active: boolean) =>
+    apiClient.patch<AdminUserDto>(`/admin/users/${id}/status`, { active }).then((r) => r.data),
 };
 
 export const aiApi = {

@@ -61,6 +61,36 @@
   --hero-accent-1: #FF6B9D;
   --hero-accent-2: #007B66;
   --announcement-bg: #A6EC62;
+
+  /* Review System Semantic Tokens (Light Mode — Warm Cream) */
+  --review-surface: #FFF9F2;
+  --review-card: #FFFDF9;
+  --review-input-bg: #FFF9F2;
+  --review-ink: #292524;
+  --review-muted: #57534E;
+  --review-subtle: #78716C;
+  --review-placeholder: #A8A29E;
+  --review-border: #E8DFD5;
+  --review-track: #F3EAE0;
+  --review-star-empty: #D6CBC0;
+
+  /* Review Badges & Feedback (Light Mode) */
+  --review-amber-bg: #FFF3E0;
+  --review-amber-ink: #B45309;
+  --review-orange-bg: rgba(251, 146, 60, 0.16);
+  --review-orange-ink: #9A3412;
+  --review-orange-badge-ink: #C2410C;
+  --review-pink-bg: rgba(244, 114, 182, 0.16);
+  --review-pink-ink: #9D174D;
+  --review-mint-bg: rgba(74, 222, 128, 0.2);
+  --review-mint-ink: #166534;
+  --review-mint-strong-ink: #15803D;
+  --review-danger-bg: #FEE2E2;
+  --review-danger-border: #FCA5A5;
+  --review-danger-ink: #B91C1C;
+  --review-rose-surface: #FDF2F8;
+  --review-rose-ink: #BE185D;
+  --review-rose-hover: #FCE7F3;
 }
 
 /* Theme 2: Mint Breeze (Xanh bạc hà mát lành) */
@@ -209,6 +239,36 @@
   --color-pop-butter: #2D2A15;
   --color-pop-mint: #132B21;
   --color-pop-rose: #331922;
+
+  /* Review System Semantic Tokens (Dark Mode — Deep Warm Emerald, WCAG AAA Contrast) */
+  --review-surface: #13211F;
+  --review-card: #1A2D2A;
+  --review-input-bg: #0E1918;
+  --review-ink: #F8F4EC;
+  --review-muted: #C7DDD7;
+  --review-subtle: #96B5AE;
+  --review-placeholder: #8CA8A1;
+  --review-border: #2B4540;
+  --review-track: #243B37;
+  --review-star-empty: #476861;
+
+  /* Review Badges & Feedback (Dark Mode — High-Contrast Luminous Accents) */
+  --review-amber-bg: rgba(245, 158, 11, 0.2);
+  --review-amber-ink: #FCD34D;
+  --review-orange-bg: rgba(251, 146, 60, 0.22);
+  --review-orange-ink: #FDBA74;
+  --review-orange-badge-ink: #FDBA74;
+  --review-pink-bg: rgba(244, 114, 182, 0.22);
+  --review-pink-ink: #F9A8D4;
+  --review-mint-bg: rgba(74, 222, 128, 0.2);
+  --review-mint-ink: #86EFAC;
+  --review-mint-strong-ink: #4ADE80;
+  --review-danger-bg: rgba(239, 68, 68, 0.2);
+  --review-danger-border: rgba(248, 113, 113, 0.45);
+  --review-danger-ink: #FCA5A5;
+  --review-rose-surface: rgba(244, 114, 182, 0.14);
+  --review-rose-ink: #F9A8D4;
+  --review-rose-hover: rgba(244, 114, 182, 0.24);
 }
 
 :root[data-color-mode="dark"] .text-forest {
@@ -262,6 +322,30 @@
 :root[data-color-mode="dark"] select,
 :root[data-color-mode="dark"] textarea {
   color: #EAF6F2;
+}
+
+/* Form nhập đánh giá: đảm bảo chữ & placeholder luôn tương phản cao ở cả Sáng và Tối */
+.review-input {
+  background-color: var(--review-input-bg);
+  color: var(--review-ink);
+  border-color: var(--review-border);
+  caret-color: #FB923C;
+}
+
+.review-input::placeholder {
+  color: var(--review-placeholder);
+  opacity: 1;
+}
+
+:root[data-color-mode="dark"] .review-input {
+  background-color: var(--review-input-bg);
+  color: var(--review-ink);
+  border-color: var(--review-border);
+}
+
+:root[data-color-mode="dark"] .review-input::placeholder {
+  color: var(--review-placeholder);
+  opacity: 1;
 }
 
 :root[data-color-mode="dark"] select option {

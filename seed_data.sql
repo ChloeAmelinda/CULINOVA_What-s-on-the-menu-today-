@@ -334,63 +334,166 @@ BEGIN
     JOIN ingredients ing ON ing.name = v.ing_name;
 END $$;
 
--- Idempotent real food/drink photo mapping for all 40 seed dishes
+-- Idempotent real food/drink photo mapping for all 40 seed dishes (40 unique real photos)
 UPDATE dishes AS d
 SET image_url = v.image_url
 FROM (VALUES
     ('Phở bò tái', '/images/dishes/pho-bo.jpg'),
-    ('Bún bò Huế cay nồng', '/images/dishes/pho-bo.jpg'),
-    ('Phở gà ta thanh ngọt', '/images/dishes/pho-bo.jpg'),
-    ('Canh chua cá lóc', '/images/dishes/pho-bo.jpg'),
-    ('Cháo sườn nóng hổi', '/images/dishes/pho-bo.jpg'),
+    ('Bún bò Huế cay nồng', '/images/dishes/bun-bo-hue.jpg'),
+    ('Phở gà ta thanh ngọt', '/images/dishes/pho-ga.jpg'),
+    ('Canh chua cá lóc', '/images/dishes/canh-chua-ca-loc.jpg'),
+    ('Cháo sườn nóng hổi', '/images/dishes/chao-suon.jpg'),
 
     ('Bún chả Hà Nội', '/images/dishes/bun-cha.jpg'),
-    ('Bún đậu mắm tôm', '/images/dishes/bun-cha.jpg'),
-    ('Gỏi cuốn tôm thịt', '/images/dishes/bun-cha.jpg'),
-    ('Bún thịt nướng kiểu nhà', '/images/dishes/bun-cha.jpg'),
+    ('Bún đậu mắm tôm', '/images/dishes/bun-dau-mam-tom.jpg'),
+    ('Gỏi cuốn tôm thịt', '/images/dishes/goi-cuon.jpg'),
+    ('Bún thịt nướng kiểu nhà', '/images/dishes/bun-thit-nuong.jpg'),
 
     ('Cơm tấm sườn trứng', '/images/dishes/com-tam.jpg'),
-    ('Thịt kho trứng cút kiểu nhà', '/images/dishes/com-tam.jpg'),
-    ('Cơm cà ri Nhật Bản', '/images/dishes/com-tam.jpg'),
-    ('Cơm trộn Bibimbap Hàn Quốc', '/images/dishes/com-tam.jpg'),
-    ('Cơm gà sốt Teriyaki', '/images/dishes/com-tam.jpg'),
-    ('Bít tết bò khoai tây áp chảo', '/images/dishes/com-tam.jpg'),
+    ('Thịt kho trứng cút kiểu nhà', '/images/dishes/thit-kho-trung.jpg'),
+    ('Cơm cà ri Nhật Bản', '/images/dishes/com-ca-ri-nhat.jpg'),
+    ('Cơm trộn Bibimbap Hàn Quốc', '/images/dishes/bibimbap.jpg'),
+    ('Cơm gà sốt Teriyaki', '/images/dishes/com-ga-teriyaki.jpg'),
+    ('Bít tết bò khoai tây áp chảo', '/images/dishes/bit-tet-bo.jpg'),
 
     ('Bánh mì ốp la pate', '/images/dishes/banh-mi.jpg'),
-    ('Trứng chiên cà chua', '/images/dishes/banh-mi.jpg'),
-    ('Kimbap cuộn trứng thanh đạm', '/images/dishes/banh-mi.jpg'),
-    ('Bánh mì bơ trứng chần Avocado Toast', '/images/dishes/banh-mi.jpg'),
+    ('Trứng chiên cà chua', '/images/dishes/trung-chien-ca-chua.jpg'),
+    ('Kimbap cuộn trứng thanh đạm', '/images/dishes/kimbap.jpg'),
+    ('Bánh mì bơ trứng chần Avocado Toast', '/images/dishes/avocado-toast.jpg'),
 
     ('Cơm chiên hải sản', '/images/dishes/com-chien-hai-san.jpg'),
-    ('Pad Thai tôm đậu phộng', '/images/dishes/com-chien-hai-san.jpg'),
-    ('Đậu hũ sốt Tứ Xuyên', '/images/dishes/com-chien-hai-san.jpg'),
+    ('Pad Thai tôm đậu phộng', '/images/dishes/pad-thai.jpg'),
+    ('Đậu hũ sốt Tứ Xuyên', '/images/dishes/dau-hu-tu-xuyen.jpg'),
 
     ('Mì Ramen thịt xá xíu', '/images/dishes/ramen.jpg'),
-    ('Mì cay hải sản Hàn Quốc', '/images/dishes/ramen.jpg'),
-    ('Mì Ý sốt bò bằm Bolognese', '/images/dishes/ramen.jpg'),
-    ('Mì Ý sốt kem nấm béo ngậy', '/images/dishes/ramen.jpg'),
+    ('Mì cay hải sản Hàn Quốc', '/images/dishes/mi-cay-hai-san.jpg'),
+    ('Mì Ý sốt bò bằm Bolognese', '/images/dishes/mi-y-bolognese.jpg'),
+    ('Mì Ý sốt kem nấm béo ngậy', '/images/dishes/mi-y-kem-nam.jpg'),
 
     ('Salad ức gà dầu giấm lành mạnh', '/images/dishes/salad-uc-ga.jpg'),
     ('Pizza hải sản phô mai', '/images/dishes/pizza-hai-san.jpg'),
 
     ('Cà phê sữa đá Sài Gòn', '/images/dishes/ca-phe-sua-da.jpg'),
-    ('Bạc xỉu đá béo thơm', '/images/dishes/ca-phe-sua-da.jpg'),
-    ('Sữa đậu nành mè đen ấm bụng', '/images/dishes/ca-phe-sua-da.jpg'),
-    ('Sữa hạt hạnh nhân óc chó', '/images/dishes/ca-phe-sua-da.jpg'),
+    ('Bạc xỉu đá béo thơm', '/images/dishes/bac-xiu.jpg'),
+    ('Sữa đậu nành mè đen ấm bụng', '/images/dishes/sua-dau-nanh-me-den.jpg'),
+    ('Sữa hạt hạnh nhân óc chó', '/images/dishes/sua-hat-hanh-nhan.jpg'),
 
     ('Matcha Latte sữa tươi', '/images/dishes/matcha-latte.jpg'),
 
     ('Trà đào cam sả thanh mát', '/images/dishes/tra-dao-cam-sa.jpg'),
-    ('Trà tắc mật ong giải nhiệt', '/images/dishes/tra-dao-cam-sa.jpg'),
-    ('Trà hoa cúc táo đỏ an thần', '/images/dishes/tra-dao-cam-sa.jpg'),
+    ('Trà tắc mật ong giải nhiệt', '/images/dishes/tra-tac-mat-ong.jpg'),
+    ('Trà hoa cúc táo đỏ an thần', '/images/dishes/tra-hoa-cuc-tao-do.jpg'),
 
     ('Trà sữa trân châu đường đen', '/images/dishes/tra-sua-tran-chau.jpg'),
 
     ('Nước ép cam tươi nguyên chất', '/images/dishes/nuoc-ep-cam.jpg'),
-    ('Nước ép dưa hấu bạc hà', '/images/dishes/nuoc-ep-cam.jpg'),
+    ('Nước ép dưa hấu bạc hà', '/images/dishes/nuoc-ep-dua-hau.jpg'),
 
     ('Sinh tố bơ sữa đặc béo mịn', '/images/dishes/sinh-to-bo.jpg')
 ) AS v(name, image_url)
 WHERE d.name = v.name;
+
+-- ============================================================================
+-- 5. Seed Đánh giá Món ăn/Đồ uống, Phản hồi Tác giả & Đánh giá Trang web (Idempotent)
+-- ============================================================================
+INSERT INTO users (email, password_hash, full_name, role, auth_provider, preferred_currency, is_verified, is_active) VALUES
+    ('culinova@culinova.vn',    NULL, 'Culinova Kitchen',  'ADMIN', 'LOCAL',  'VND', TRUE, TRUE),
+    ('minh.nguyen@culinova.vn', NULL, 'Nguyễn Hoàng Minh', 'USER',  'LOCAL',  'VND', TRUE, TRUE),
+    ('lan.tran@culinova.vn',    NULL, 'Trần Ngọc Lan',     'USER',  'GOOGLE', 'VND', TRUE, TRUE),
+    ('huy.pham@culinova.vn',    NULL, 'Phạm Gia Huy',      'USER',  'LOCAL',  'VND', TRUE, TRUE),
+    ('thao.le@culinova.vn',     NULL, 'Lê Phương Thảo',    'USER',  'GOOGLE', 'VND', TRUE, TRUE),
+    ('duc.vo@culinova.vn',      NULL, 'Võ Minh Đức',       'USER',  'LOCAL',  'VND', TRUE, TRUE),
+    ('anh.pham@culinova.vn',    NULL, 'Phạm Quỳnh Anh',    'USER',  'GOOGLE', 'VND', TRUE, TRUE)
+ON CONFLICT (email) DO NOTHING;
+
+-- Đánh giá gốc (1–5 sao) cho 13 món ăn & đồ uống phổ biến (26 đánh giá gốc)
+INSERT INTO dish_reviews (dish_id, user_id, parent_id, rating, comment)
+SELECT d.id, u.id, NULL, v.rating, v.comment
+FROM (VALUES
+    ('Phở bò tái',                     'minh.nguyen@culinova.vn', 5, 'Nước dùng ngọt thanh tự nhiên, chi phí tự nấu chuẩn sát với giá chợ hiện tại.'),
+    ('Phở bò tái',                     'lan.tran@culinova.vn',    4, 'Công thức dễ làm theo, mình giảm muối một chút cho hợp khẩu vị gia đình.'),
+    ('Phở bò tái',                     'huy.pham@culinova.vn',    2, 'Thời gian ninh nước dùng thực tế hơi lâu hơn 35 phút nếu muốn xương thật ngọt.'),
+    ('Bún chả Hà Nội',                 'thao.le@culinova.vn',     3, 'Nước chấm pha ổn nhưng khẩu phần thịt gợi ý hơi ít cho hai người ăn.'),
+    ('Bún chả Hà Nội',                 'duc.vo@culinova.vn',      5, 'Ướp thịt ba chỉ theo hướng dẫn nướng lên thơm nức, nước chấm chua ngọt vừa miệng lắm.'),
+    ('Bún chả Hà Nội',                 'anh.pham@culinova.vn',    4, 'Món ngon, hệ thống tự động cảnh báo nước mắm cho người dị ứng hải sản rất tinh tế.'),
+    ('Cơm tấm sườn trứng',             'minh.nguyen@culinova.vn', 1, 'Phần ướp sườn hơi ngọt so với khẩu vị miền Bắc, cần giảm bớt đường.'),
+    ('Cơm tấm sườn trứng',             'duc.vo@culinova.vn',      5, 'Sườn nướng mật ong mềm thấm, trứng ốp la lòng đào béo ngậy, nấu tại nhà rẻ hơn ăn ngoài nhiều.'),
+    ('Bánh mì ốp la pate',             'huy.pham@culinova.vn',    5, 'Bữa sáng siêu nhanh chỉ 10 phút mà chưa tới 20 nghìn, quá hợp túi tiền sinh viên.'),
+    ('Bánh mì ốp la pate',             'anh.pham@culinova.vn',    4, 'Đơn giản dễ làm, mình thêm chút dưa leo ngò rí và tương ớt ăn rất cuốn.'),
+    ('Bún bò Huế cay nồng',            'duc.vo@culinova.vn',      5, 'Nước dùng thơm mùi sả và sa tế đậm đà, tự nấu cuối tuần cho cả nhà ăn rất đã.'),
+    ('Bún bò Huế cay nồng',            'lan.tran@culinova.vn',    3, 'Hương vị chuẩn nhưng hơi cay với người bị đau dạ dày, may là web có cảnh báo trước.'),
+    ('Mì Ramen thịt xá xíu',           'minh.nguyen@culinova.vn', 5, 'Nước dùng nước tương thanh đậm, trứng lòng đào chuẩn vị quán Nhật mà chi phí chỉ bằng một nửa.'),
+    ('Mì Ramen thịt xá xíu',           'thao.le@culinova.vn',     4, 'Sợi mì dai ngon, chỉ cần lưu ý luộc mì đúng thời gian để không bị nhũn.'),
+    ('Mì Ý sốt bò bằm Bolognese',      'anh.pham@culinova.vn',    5, 'Sốt cà chua tươi hầm thịt bò sánh mịn, không bị ngấy, cả nhà mình ai cũng khen.'),
+    ('Mì Ý sốt bò bằm Bolognese',      'huy.pham@culinova.vn',    4, 'Dễ nấu cho bữa tối nhanh gọn, thêm chút phô mai bào bên trên sẽ còn thơm hơn nữa.'),
+    ('Bít tết bò khoai tây áp chảo',   'duc.vo@culinova.vn',      5, 'Canh áp chảo mỗi mặt 2 phút rồi để thịt nghỉ 5 phút giữ nước ngọt xuất sắc, đáng đồng tiền.'),
+    ('Salad ức gà dầu giấm lành mạnh', 'lan.tran@culinova.vn',    5, 'Món eat clean chân ái cho dân văn phòng, ức gà áp chảo mềm không bị khô, giá cực kỳ hợp lý.'),
+    ('Salad ức gà dầu giấm lành mạnh', 'thao.le@culinova.vn',     4, 'Rất nhẹ bụng cho bữa tối, mình thêm chút hạt tiêu đen và giấm táo ăn vừa miệng.'),
+    ('Cà phê sữa đá Sài Gòn',          'huy.pham@culinova.vn',    5, 'Pha phin đúng tỷ lệ đậm đà tỉnh táo cả sáng, tự pha tiết kiệm hơn nửa giá ngoài quán.'),
+    ('Cà phê sữa đá Sài Gòn',          'minh.nguyen@culinova.vn', 4, 'Thơm béo chuẩn gu Sài Gòn, web hiện cảnh báo caffeine và dạ dày rất hữu ích.'),
+    ('Trà đào cam sả thanh mát',       'thao.le@culinova.vn',     5, 'Vị trà thanh mát, hệ thống cảnh báo họ cam quýt rất rõ ràng cho người dị ứng.'),
+    ('Trà đào cam sả thanh mát',       'anh.pham@culinova.vn',    4, 'Sả đập dập ủ cùng hồng trà thơm dịu, giải nhiệt buổi trưa rất tuyệt.'),
+    ('Matcha Latte sữa tươi',          'anh.pham@culinova.vn',    5, 'Đánh bột matcha với nước ấm 75 độ không bị vón cục, thơm dịu mà không quá ngọt.'),
+    ('Trà sữa trân châu đường đen',    'thao.le@culinova.vn',     4, 'Trân châu đường đen nấu dẻo thơm, tự pha kiểm soát được lượng đường rất yên tâm.'),
+    ('Trà sữa trân châu đường đen',    'lan.tran@culinova.vn',    3, 'Ngon béo nhưng hơi nhiều đường với người cần kiêng ngọt, nên giảm lượng đường đen một chút.')
+) AS v(dish_name, user_email, rating, comment)
+JOIN dishes d ON d.name = v.dish_name
+JOIN users  u ON u.email = v.user_email
+ON CONFLICT (dish_id, user_id) WHERE parent_id IS NULL DO NOTHING;
+
+-- Bình luận trả lời (Reply cấp 1, rating = NULL) của tác giả món ăn (6 phản hồi)
+INSERT INTO dish_reviews (dish_id, user_id, parent_id, rating, comment)
+SELECT root.dish_id, author.id, root.id, NULL, v.reply_comment
+FROM (VALUES
+    ('Phở bò tái',                  'huy.pham@culinova.vn',    'Cảm ơn góp ý của bạn! Bếp Culinova đã ghi nhận và sẽ bổ sung mẹo ninh xương nhanh mà vẫn ngọt nước.'),
+    ('Bún chả Hà Nội',              'thao.le@culinova.vn',     'Cảm ơn Thảo đã chia sẻ! Định lượng hiện tại tính cho 1 phần ăn chuẩn, nếu nấu cho 2 người bạn có thể nhân đôi lượng thịt ba chỉ nhé.'),
+    ('Cơm tấm sườn trứng',          'minh.nguyen@culinova.vn', 'Cảm ơn Minh góp ý rất thực tế! Công thức gốc theo gu miền Nam nên hơi ngọt, bạn có thể giảm một nửa mật ong và tăng chút nước mắm nhé.'),
+    ('Bún bò Huế cay nồng',         'lan.tran@culinova.vn',    'Cảm ơn Lan! Với người nhạy cảm dạ dày, bếp khuyên tách riêng sa tế để gia giảm theo khẩu vị từng người khi ăn ạ.'),
+    ('Trà sữa trân châu đường đen', 'lan.tran@culinova.vn',    'Cảm ơn phản hồi của Lan! Bạn có thể dùng sữa tươi không đường và giảm 30% lượng đường đen khi áo trân châu để thanh vị hơn nhé.'),
+    ('Mì Ramen thịt xá xíu',        'minh.nguyen@culinova.vn', 'Cảm ơn Minh đã ủng hộ! Rất vui vì công thức giúp bạn nấu được tô Ramen ngon chuẩn vị mà vẫn tiết kiệm chi phí.')
+) AS v(dish_name, reviewer_email, reply_comment)
+JOIN dishes d ON d.name = v.dish_name
+JOIN users author ON author.id = d.author_id
+JOIN users reviewer ON reviewer.email = v.reviewer_email
+JOIN dish_reviews root
+    ON root.dish_id = d.id
+   AND root.user_id = reviewer.id
+   AND root.parent_id IS NULL
+WHERE NOT EXISTS (
+    SELECT 1 FROM dish_reviews child
+    WHERE child.parent_id = root.id AND child.user_id = author.id
+);
+
+-- 5 đánh giá trải nghiệm trang web (3 đánh giá nổi bật is_featured = TRUE cho Trang chủ)
+INSERT INTO site_reviews (user_id, rating, tags, comment, is_featured)
+SELECT u.id, v.rating, v.tags::jsonb, v.comment, v.is_featured
+FROM (VALUES
+    ('minh.nguyen@culinova.vn', 5, '["Tiết kiệm ngân sách", "Gợi ý tự nấu chuẩn"]', 'Tính toán chi phí từng nguyên liệu rất sát thực tế, giúp sinh viên tiết kiệm hẳn tiền ăn mỗi tuần.', TRUE),
+    ('lan.tran@culinova.vn',    5, '["Lọc dị ứng chuẩn", "Dễ sử dụng"]',            'Mình bị dị ứng hải sản và người nhà tiểu đường, bộ lọc của Culinova loại món cực kỳ yên tâm và dễ thao tác.', TRUE),
+    ('thao.le@culinova.vn',     4, '["Giao diện đẹp", "Vòng quay thú vị"]',          'Màu sắc ấm áp dễ nhìn, tính năng quay ngẫu nhiên giải quyết đúng nỗi khổ hôm nay ăn gì.', TRUE),
+    ('duc.vo@culinova.vn',      5, '["Công thức dễ hiểu", "So sánh giá thông minh"]','So sánh trực tiếp giá tự nấu và đi ăn ngoài rất trực quan, giúp mình cân đối chi tiêu ăn uống hàng ngày.', FALSE),
+    ('anh.pham@culinova.vn',    4, '["Đa dạng món Á-Âu", "Cảnh báo bệnh lý"]',       'Kho món ăn và đồ uống phong phú, đặc biệt thích phần cảnh báo nguyên liệu chi tiết theo hồ sơ sức khỏe.', FALSE)
+) AS v(user_email, rating, tags, comment, is_featured)
+JOIN users u ON u.email = v.user_email
+ON CONFLICT (user_id) DO NOTHING;
+
+-- Đồng bộ avg_rating và review_count cho toàn bộ bảng dishes
+UPDATE dishes AS d
+SET
+    avg_rating   = COALESCE(agg.avg_rating, 0.00),
+    review_count = COALESCE(agg.review_count, 0)
+FROM (
+    SELECT
+        d2.id AS dish_id,
+        ROUND(AVG(r.rating)::numeric, 2)::DECIMAL(3, 2) AS avg_rating,
+        COUNT(r.id)::INT AS review_count
+    FROM dishes d2
+    LEFT JOIN dish_reviews r
+        ON r.dish_id = d2.id
+       AND r.parent_id IS NULL
+       AND r.is_hidden = FALSE
+    GROUP BY d2.id
+) AS agg
+WHERE d.id = agg.dish_id;
 
 

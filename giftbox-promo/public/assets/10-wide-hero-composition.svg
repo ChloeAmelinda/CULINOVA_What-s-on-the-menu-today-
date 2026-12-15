@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" fill="none">
+  <defs>
+    <radialGradient id="heroBg" cx="50%" cy="46%" r="60%">
+      <stop offset="0%" stop-color="#881337"/>
+      <stop offset="65%" stop-color="#590820"/>
+      <stop offset="100%" stop-color="#3B0414"/>
+    </radialGradient>
+    <pattern id="hStripe" width="44" height="44" patternUnits="userSpaceOnUse">
+      <rect width="44" height="44" fill="#F04491"/>
+      <rect width="20" height="44" fill="#F8B8D0"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="720" fill="url(#heroBg)"/>
+  <ellipse cx="640" cy="590" rx="580" ry="110" fill="#F8B8D0"/>
+  <ellipse cx="640" cy="615" rx="640" ry="120" fill="#FFF8E9"/>
+  <!-- Center striped gift box -->
+  <rect x="460" y="340" width="360" height="240" rx="28" fill="url(#hStripe)"/>
+  <rect x="608" y="340" width="64" height="240" fill="#18A83E"/>
+  <!-- Tilted open lid -->
+  <g transform="translate(640 270) rotate(-11) translate(-640 -270)">
+    <rect x="450" y="230" width="380" height="58" rx="18" fill="url(#hStripe)"/>
+    <rect x="608" y="230" width="64" height="58" fill="#18A83E"/>
+  </g>
+  <!-- Decorative starburst & sparkles -->
+  <circle cx="240" cy="190" r="14" fill="#F8B8D0"/>
+  <circle cx="1030" cy="210" r="18" fill="#A6EC62"/>
+  <circle cx="960" cy="430" r="12" fill="#FFF8E9"/>
+  <circle cx="310" cy="450" r="10" fill="#F04491"/>
+</svg>
+

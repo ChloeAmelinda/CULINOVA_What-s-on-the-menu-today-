@@ -198,5 +198,10 @@ public interface DishRepository extends JpaRepository<Dish, Long> {
     List<Dish> findByStatusOrderByCreatedAtDesc(com.culinova.entity.enums.DishStatus status);
 
     List<Dish> findAllByOrderByCreatedAtDesc();
+
+    long countByStatus(com.culinova.entity.enums.DishStatus status);
+
+    long countByStatusAndItemType(com.culinova.entity.enums.DishStatus status,
+                                  com.culinova.entity.enums.ItemType itemType);
 }
 

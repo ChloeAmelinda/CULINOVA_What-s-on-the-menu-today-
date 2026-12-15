@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, Ban, Clock, ShieldCheck, Star } from 'lucide-react';
+import { AlertTriangle, Ban, Clock, ShieldCheck } from 'lucide-react';
 import type { DishCardDto } from '../api/client';
 import { useCurrency } from '../context/CurrencyContext';
 import { CategorySticker } from './illustrations/OlipopIllustrations';
+import { StarRating } from './StarRating';
 
 function pickEmoji(dish: DishCardDto): string {
   const n = dish.name.toLowerCase();
@@ -78,7 +79,8 @@ export function DishCard({
   const badgeText = blocked ? 'Dị ứng' : dish.representative ? 'Nổi bật' : (dish.estimatedCookPriceVnd ?? 999999) <= 25000 ? 'Tiết kiệm' : 'An toàn';
 
   if (variant === 'showcase') {
-    const filledStars = dish.representative ? 5 : 4;
+    const avgRating = Number(dish.avgRating ?? 0);
+    const reviewCount = Number(dish.reviewCount ?? 0);
     return (
       <Link
         to={`/dishes/${dish.id}`}
@@ -123,28 +125,17 @@ export function DishCard({
           </span>
         </div>
 
-        {/* Đánh giá sao, dòng phụ ngắn & Tên món căn giữa chuẩn Olipop */}
+        {/* Tên món, đánh giá sao gọn ngay dưới tên món & dòng phụ ngắn */}
         <div className="mt-3 flex flex-col items-center gap-1 px-1">
-          <div
-            className="flex items-center gap-0.5 text-forest"
-            aria-label={`Đánh giá ${filledStars} trên 5 sao`}
-          >
-            {Array.from({ length: 5 }).map((_, idx) => (
-              <Star
-                key={idx}
-                aria-hidden="true"
-                className={`h-3.5 w-3.5 ${idx < filledStars ? 'fill-forest text-forest' : 'text-forest/30'}`}
-              />
-            ))}
-          </div>
+          <h3 title={dish.name} className="font-display line-clamp-1 text-base leading-snug font-black text-forest">
+            {dish.name}
+          </h3>
+          <StarRating mode="readOnly" compact size="xs" value={avgRating} reviewCount={reviewCount} />
           <span className="text-[11px] font-bold text-sage">
             {dish.itemType === 'DRINK' ? 'Đồ uống' : `Món ${CUISINE_LABEL[dish.cuisineType] ?? dish.cuisineType}`}
             {dish.prepTimeMins != null ? ` • ${dish.prepTimeMins} phút` : ''}
             {warn ? ' • Lưu ý bệnh lý' : ''}
           </span>
-          <h3 title={dish.name} className="font-display line-clamp-1 text-base leading-snug font-black text-forest">
-            {dish.name}
-          </h3>
         </div>
       </Link>
     );
@@ -200,6 +191,13 @@ export function DishCard({
           <h3 title={dish.name} className="font-display line-clamp-1 text-lg leading-snug font-black text-forest">
             {dish.name}
           </h3>
+          <StarRating
+            mode="readOnly"
+            compact
+            size="xs"
+            value={Number(dish.avgRating ?? 0)}
+            reviewCount={Number(dish.reviewCount ?? 0)}
+          />
           <div className="flex items-center gap-3 text-xs text-sage">
             {dish.prepTimeMins != null && (
               <span className="inline-flex items-center gap-1">

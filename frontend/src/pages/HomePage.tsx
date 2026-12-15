@@ -6,17 +6,21 @@ import {
   ChevronRight,
   Coins,
   HeartPulse,
-  Palette,
   RotateCcw,
   Shuffle,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { dishApi, type DishCardDto } from '../api/client';
 import { DishCard } from '../components/DishCard';
+import { SiteReviewSection } from '../components/SiteReviewSection';
+import {
+  getHeroBoxPalette,
+  HolidayHeroCharacters,
+} from '../components/illustrations/HolidayHeroArt';
 import { SparkleBurst, WaveDivider } from '../components/illustrations/OlipopIllustrations';
 import { useCurrency } from '../context/CurrencyContext';
 import { useHealthProfile } from '../context/HealthProfileContext';
-import { OLIPOP_THEMES, useTheme } from '../context/ThemeContext';
+import { useTheme } from '../context/ThemeContext';
 import type { CuisineType, ItemType } from '../types/culinova';
 
 const STEPS = [
@@ -85,12 +89,12 @@ const CUISINE_TABS: { value: CuisineFilter; label: string }[] = [
 ];
 
 const EASE_OUT = [0, 0, 0.2, 1] as const;
-const SPRING_PILL = { type: 'spring', stiffness: 420, damping: 30 } as const;
 const SPRING_CTA = { type: 'spring', stiffness: 440, damping: 24 } as const;
 
 export function HomePage() {
   const shouldReduceMotion = useReducedMotion();
-  const { theme, setTheme, currentTheme, resolvedColorMode } = useTheme();
+  const { theme, currentTheme, resolvedColorMode } = useTheme();
+  const heroBox = getHeroBoxPalette(theme);
   const { formatVnd } = useCurrency();
   const {
     allergyTagIds,
@@ -237,59 +241,10 @@ export function HomePage() {
                   </Link>
                 </motion.div>
               </div>
-
-              {/* Bộ chọn Đổi nền giao diện (Olipop & Ngày lễ) */}
-              <div
-                className="mt-2 flex max-w-md flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/25 bg-black/20 px-3 py-2 backdrop-blur-xs"
-                role="group"
-                aria-label="Đổi nền giao diện và ngày lễ"
-              >
-                <span className="inline-flex items-center gap-1 px-1.5 text-[11px] font-extrabold text-white/95">
-                  <Palette className="h-3.5 w-3.5" aria-hidden="true" />
-                  Chủ đề:
-                </span>
-                {OLIPOP_THEMES.map((opt) => {
-                  const active = theme === opt.id;
-                  return (
-                    <motion.button
-                      key={opt.id}
-                      type="button"
-                      whileHover={shouldReduceMotion ? undefined : { scale: 1.04 }}
-                      whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-                      onClick={() => setTheme(opt.id)}
-                      aria-pressed={active}
-                      aria-label={`Đổi nền ${opt.label}`}
-                      className={`relative inline-flex min-h-[30px] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                        active ? 'text-[#14433D]' : 'text-white hover:bg-white/15'
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="hero-flavor-pill"
-                          transition={SPRING_PILL}
-                          className="absolute inset-0 rounded-full bg-white shadow-sm"
-                        />
-                      )}
-                      {opt.emoji ? (
-                        <span aria-hidden="true" className="relative z-10 text-xs">{opt.emoji}</span>
-                      ) : (
-                        <span
-                          aria-hidden="true"
-                          className="relative z-10 h-2.5 w-2.5 rounded-full border border-forest/30"
-                          style={{
-                            background: `linear-gradient(135deg, ${opt.heroHex} 0 55%, ${opt.accentHex} 55% 100%)`,
-                          }}
-                        />
-                      )}
-                      <span className="relative z-10">{opt.shortLabel}</span>
-                    </motion.button>
-                  );
-                })}
-              </div>
             </div>
           </div>
 
-          {/* Cột phải: Hộp quà Candy Pink sọc + Ruy băng xanh + Ảnh đồ ăn thật nhô ra giống Olipop */}
+          {/* Cột phải: Hộp quà & Nhân vật Lễ hội + Ảnh đồ ăn thật */}
           <div
             className="relative flex min-h-[390px] items-end justify-center overflow-hidden px-6 pt-12 pb-12 transition-colors duration-500 md:min-h-[500px] md:pt-14 md:pb-14"
             style={{ backgroundColor: 'var(--hero-right)' }}
@@ -321,37 +276,36 @@ export function HomePage() {
               <SparkleBurst className="h-10 w-10 md:h-12 md:w-12" color="#FFFFFF" />
             </motion.div>
 
-            {/* Đồi hồng pastel ở đáy phải giống Olipop */}
+            {/* Đồi nền & Nhân vật lễ hội (Ông già Noel + Cây thông / Bộ xương + Bí ngô / Tết / Trung Thu / Valentine) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-12 -bottom-6 -left-12 h-32 rounded-t-[100%] bg-[#FADEE7] opacity-95 md:h-36"
+              className="pointer-events-none absolute -right-12 -bottom-6 -left-12 h-32 rounded-t-[100%] opacity-95 transition-colors duration-500 md:h-36"
+              style={{ backgroundColor: heroBox.hillColor }}
             />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -left-8 bottom-16 h-20 w-20 rotate-45 bg-[#00614C] opacity-90"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-6 bottom-18 h-24 w-24 rotate-45 bg-[#00614C] opacity-90"
-            />
+            <HolidayHeroCharacters theme={theme} />
 
             {/* Khung Hộp quà & Món ăn thật */}
             <div className="relative z-10 flex w-full max-w-[380px] flex-col items-center pb-3">
               {/* Nhóm nắp hộp quà mở nghiêng + 2 ảnh món ăn thật nhô ra từ trong hộp */}
               <div className="relative flex h-44 w-full items-end justify-center sm:h-48">
-                {/* Nắp hộp quà hồng nghiêng phía sau */}
+                {/* Nắp hộp quà nghiêng phía sau đổi màu theo Lễ */}
                 <div
                   aria-hidden="true"
                   className="absolute top-3 left-1/2 z-0 h-11 w-[268px] -translate-x-1/2 -rotate-12 rounded-xl shadow-lg sm:w-[300px]"
                   style={{
-                    backgroundImage:
-                      'repeating-linear-gradient(90deg, #FF6B9D 0 18px, #EE4480 18px 34px)',
+                    backgroundImage: `repeating-linear-gradient(90deg, ${heroBox.stripeA} 0 18px, ${heroBox.stripeB} 18px 34px)`,
                   }}
                 >
-                  {/* Nơ xanh trên nắp hộp */}
+                  {/* Nơ trên nắp hộp */}
                   <div className="absolute -top-6 left-1/2 flex -translate-x-1/2 items-end gap-0.5">
-                    <span className="h-7 w-9 -rotate-18 rounded-full border-4 border-[#15803D] bg-[#22A538]" />
-                    <span className="h-7 w-9 rotate-18 rounded-full border-4 border-[#15803D] bg-[#22A538]" />
+                    <span
+                      className="h-7 w-9 -rotate-18 rounded-full border-4"
+                      style={{ backgroundColor: heroBox.ribbonColor, borderColor: heroBox.bowBorder }}
+                    />
+                    <span
+                      className="h-7 w-9 rotate-18 rounded-full border-4"
+                      style={{ backgroundColor: heroBox.ribbonColor, borderColor: heroBox.bowBorder }}
+                    />
                   </div>
                 </div>
 
@@ -386,43 +340,48 @@ export function HomePage() {
                 </motion.div>
               </div>
 
-              {/* Thân hộp quà Candy Pink sọc đứng che phần đáy 2 món -> tạo cảm giác đặt BÊN TRONG hộp */}
+              {/* Thân hộp quà sọc đứng đổi màu theo lễ */}
               <div
-                className="relative z-20 flex h-44 w-[276px] flex-col items-center justify-center rounded-b-2xl border-t-4 border-[#FF99BC] px-4 shadow-2xl sm:h-48 sm:w-[310px]"
+                className="relative z-20 flex h-44 w-[276px] flex-col items-center justify-center rounded-b-2xl border-t-4 px-4 shadow-2xl sm:h-48 sm:w-[310px]"
                 style={{
-                  backgroundImage:
-                    'repeating-linear-gradient(90deg, #FF6B9D 0 18px, #EE4480 18px 34px)',
+                  borderColor: heroBox.rimColor,
+                  backgroundImage: `repeating-linear-gradient(90deg, ${heroBox.stripeA} 0 18px, ${heroBox.stripeB} 18px 34px)`,
                 }}
               >
-                {/* Ruy băng xanh lá dọc chính giữa hộp quà */}
+                {/* Ruy băng dọc chính giữa hộp quà */}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-y-0 left-1/2 w-10 -translate-x-1/2 bg-[#22A538] shadow-inner sm:w-12"
+                  className="absolute inset-y-0 left-1/2 w-10 -translate-x-1/2 shadow-inner sm:w-12"
+                  style={{ backgroundColor: heroBox.ribbonColor }}
                 />
 
-                {/* Sticker chữ nổi viền xanh chanh kiểu Olipop */}
+                {/* Sticker chữ nổi kiểu Olipop */}
                 <div className="relative z-10 -rotate-3 text-center">
                   <span
-                    className="font-display block text-2xl leading-[1.08] font-black text-[#14433D] sm:text-3xl"
+                    className="font-display block text-2xl leading-[1.08] font-black sm:text-3xl"
                     style={{
+                      color: heroBox.stickerText,
                       paintOrder: 'stroke fill',
-                      WebkitTextStroke: '10px #A6EC62',
+                      WebkitTextStroke: `10px ${heroBox.stickerStroke}`,
                       filter: 'drop-shadow(0 4px 0 rgba(20, 67, 61, 0.28))',
                     }}
                   >
-                    Ngon đúng gu
+                    {heroBox.stickerLine1}
                     <br />
-                    Chuẩn túi tiền
+                    {heroBox.stickerLine2}
                   </span>
                 </div>
 
-                {/* Tem răng cưa xanh lục góc trên phải hộp quà */}
-                <span className="stamp absolute -top-6 -right-5 z-30 flex h-20 w-20 rotate-12 items-center justify-center bg-[#189A3F] p-2 text-center text-[11px] leading-tight font-black text-white shadow-lg sm:h-22 sm:w-22 sm:text-xs">
-                  LỌC DỊ ỨNG 100%
+                {/* Tem răng cưa góc trên phải hộp quà */}
+                <span
+                  className="stamp absolute -top-6 -right-5 z-30 flex h-20 w-20 rotate-12 items-center justify-center p-2 text-center text-[11px] leading-tight font-black text-white shadow-lg sm:h-22 sm:w-22 sm:text-xs"
+                  style={{ backgroundColor: heroBox.stampBg }}
+                >
+                  {heroBox.stampText}
                 </span>
 
                 {/* Pill giá nhỏ góc dưới trái */}
-                <span className="absolute -bottom-3 -left-4 z-30 rounded-full border-2 border-white bg-[#FFF9F2] px-3.5 py-1.5 text-xs font-black text-forest shadow-md">
+                <span className="absolute -bottom-3 -left-4 z-30 rounded-full border-2 border-white bg-[#FFF9F2] px-3.5 py-1.5 text-xs font-black text-[#14433D] shadow-md">
                   Chỉ từ {formatVnd(25000)}
                 </span>
 
@@ -788,6 +747,9 @@ export function HomePage() {
           </div>
         </div>
       </motion.section>
+
+      {/* Đánh giá trải nghiệm Culinova từ cộng đồng */}
+      <SiteReviewSection />
     </div>
   );
 }

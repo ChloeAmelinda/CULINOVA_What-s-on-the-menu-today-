@@ -9,6 +9,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -71,6 +72,12 @@ public class Dish {
     @Column(name = "reject_reason", columnDefinition = "TEXT")
     private String rejectReason;
 
+    @Column(name = "avg_rating", nullable = false, precision = 3, scale = 2)
+    private BigDecimal avgRating = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+    @Column(name = "review_count", nullable = false)
+    private Integer reviewCount = 0;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -89,6 +96,8 @@ public class Dish {
     public boolean isRepresentative() { return representative; }
     public DishStatus getStatus() { return status; }
     public String getRejectReason() { return rejectReason; }
+    public BigDecimal getAvgRating() { return avgRating; }
+    public Integer getReviewCount() { return reviewCount; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 
     public void setAuthor(User author) { this.author = author; }
@@ -105,5 +114,7 @@ public class Dish {
     public void setRepresentative(boolean representative) { this.representative = representative; }
     public void setStatus(DishStatus status) { this.status = status; }
     public void setRejectReason(String rejectReason) { this.rejectReason = rejectReason; }
+    public void setAvgRating(BigDecimal avgRating) { this.avgRating = avgRating; }
+    public void setReviewCount(Integer reviewCount) { this.reviewCount = reviewCount; }
 }
 

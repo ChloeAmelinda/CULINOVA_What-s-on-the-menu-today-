@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -22,16 +22,20 @@ import {
   reportApi,
   toApiError,
   type DishDetailResponse,
+  type DishReviewItemDto,
   type ReportReason,
   type ShoppingListResponse,
 } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { DishCard } from '../components/DishCard';
+import { DishReviewSection } from '../components/DishReviewSection';
+import { StarRating } from '../components/StarRating';
 import { useCurrency } from '../context/CurrencyContext';
 import { useHealthProfile } from '../context/HealthProfileContext';
 
 export function DishDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { currency, formatVnd, pppDisclaimer } = useCurrency();
   const { allergyTagIds, conditionTagIds, loading: profileLoading } = useHealthProfile();
@@ -51,6 +55,29 @@ export function DishDetailPage() {
   const [reportBusy, setReportBusy] = useState(false);
   const [reportMsg, setReportMsg] = useState('');
   const [reportErr, setReportErr] = useState('');
+
+  const handleReviewStatsChange = useCallback((avgRating: number, reviewCount: number) => {
+    setData((prev) => {
+      if (!prev) return prev;
+      if (prev.dish.avgRating === avgRating && prev.dish.reviewCount === reviewCount) return prev;
+      return { ...prev, dish: { ...prev.dish, avgRating, reviewCount } };
+    });
+  }, []);
+
+  const handleReportReview = useCallback(
+    (review: DishReviewItemDto) => {
+      if (!user) {
+        navigate('/login');
+        return;
+      }
+      if (user.role !== 'USER') return;
+      setReportReason('SPAM');
+      setReportDesc(`Báo cáo bình luận #${review.id} của ${review.userName}: "${review.comment.slice(0, 120)}"`);
+      setReportErr('');
+      setShowReportModal(true);
+    },
+    [navigate, user],
+  );
 
   const submitReport = async () => {
     if (!data) return;
@@ -252,16 +279,25 @@ export function DishDetailPage() {
                 )}
               </div>
               <h1 className="font-display mt-2 text-3xl font-black text-forest md:text-4xl">{dish.name}</h1>
-              <p className="mt-1 flex flex-wrap items-center gap-3 text-sm text-sage">
+              <div className="mt-1.5 flex flex-wrap items-center gap-3 text-sm text-sage">
+                <a href="#dish-reviews" className="hover:opacity-80">
+                  <StarRating
+                    mode="readOnly"
+                    compact
+                    size="sm"
+                    value={Number(dish.avgRating ?? 0)}
+                    reviewCount={Number(dish.reviewCount ?? 0)}
+                  />
+                </a>
                 <span>
-                  Tác giả: <strong className="text-forest">{dish.authorName}</strong>
+                  • Tác giả: <strong className="text-forest">{dish.authorName}</strong>
                 </span>
                 {dish.prepTimeMins != null && (
                   <span className="inline-flex items-center gap-1">
                     <Clock className="h-4 w-4" /> {dish.prepTimeMins} phút
                   </span>
                 )}
-              </p>
+              </div>
             </div>
           </div>
 
@@ -504,6 +540,13 @@ export function DishDetailPage() {
           </p>
         )}
       </div>
+
+      {/* Nửa dưới trang Chi tiết: Đánh giá & Bình luận Món ăn / Đồ uống */}
+      <DishReviewSection
+        dish={dish}
+        onReportReview={handleReportReview}
+        onStatsChange={handleReviewStatsChange}
+      />
 
       {/* Modal gửi Báo cáo vi phạm (US-09) */}
       {showReportModal && (

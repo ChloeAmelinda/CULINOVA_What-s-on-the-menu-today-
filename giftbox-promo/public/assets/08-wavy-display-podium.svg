@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320" fill="none">
+  <defs>
+    <linearGradient id="podTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFDF7"/>
+      <stop offset="100%" stop-color="#FFF8E9"/>
+    </linearGradient>
+    <linearGradient id="podSide" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8B8D0"/>
+      <stop offset="100%" stop-color="#F04491"/>
+    </linearGradient>
+    <filter id="pSh" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="20" stdDeviation="16" flood-color="#2A0310" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <g filter="url(#pSh)">
+    <path d="M60 190 C160 130 300 225 450 175 C600 125 740 215 840 165 L840 240 C740 290 600 225 450 255 C300 285 160 220 60 265 Z" fill="url(#podSide)"/>
+    <ellipse cx="450" cy="175" rx="390" ry="66" fill="url(#podTop)" stroke="#F8B8D0" stroke-width="5"/>
+    <ellipse cx="450" cy="170" rx="320" ry="42" fill="#FFF8E9" stroke="#F04491" stroke-opacity="0.18" stroke-width="3"/>
+  </g>
+</svg>
+

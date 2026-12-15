@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:8090}
+  port: ${PORT:${SERVER_PORT:8090}}
 
 spring:
   application:
@@ -9,13 +9,22 @@ spring:
       max-file-size: 5MB
       max-request-size: 6MB
   datasource:
-    url: jdbc:postgresql://localhost:5432/culinova_db
-    username: culinova_user
-    password: culinova_password
+    url: ${SUPABASE_DB_URL:jdbc:postgresql://localhost:5432/culinova_db}
+    username: ${SUPABASE_DB_USER:culinova_user}
+    password: ${SUPABASE_DB_PASSWORD:culinova_password}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: CulinovaHikariPool
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:5}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
+      idle-timeout: 30000
+      max-lifetime: 600000
+      connection-timeout: 30000
+      data-source-properties:
+        prepareThreshold: 0
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: ${JPA_DDL_AUTO:validate}
     open-in-view: false
     properties:
       hibernate:
@@ -45,21 +54,27 @@ app:
     # Tự vô hiệu khi đã có MAIL_HOST. Production: đặt OTP_DEV_ECHO=false.
     dev-echo: ${OTP_DEV_ECHO:true}
   google:
-    # Client ID (Web) từ Google Cloud Console; để trống = tắt đăng nhập Google
+    # OAuth2 Credentials từ Google Cloud Console; để trống client-id = tắt đăng nhập Google
     client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
   currency:
     sync-enabled: ${CURRENCY_SYNC_ENABLED:true}
     sync-cron: "0 0 */6 * * *"
     api-key: ${EXCHANGE_RATE_API_KEY:}
   upload:
     dir: ${UPLOAD_DIR:uploads}
+  supabase:
+    # Để trống khi chạy local dev => tự động fallback lưu ảnh vào thư mục local uploads/
+    url: ${SUPABASE_URL:}
+    service-key: ${SUPABASE_SERVICE_KEY:}
+    storage-bucket: ${SUPABASE_STORAGE_BUCKET:culinova-media}
   admin:
     seed-enabled: ${ADMIN_SEED_ENABLED:true}
     email: ${ADMIN_EMAIL:admin@culinova.vn}
     password: ${ADMIN_PASSWORD:Admin@123456}
   ai:
-    # Tùy chọn: đặt GEMINI_API_KEY để dùng Gemini 2.0 Flash; để trống sẽ chạy Culinova Smart Rules nội bộ
+    # Tùy chọn: đặt GEMINI_API_KEY để dùng Gemini; để trống sẽ chạy Culinova Smart Rules nội bộ
     gemini-api-key: ${GEMINI_API_KEY:}
   cors:
-    allowed-origins: http://localhost:5173,http://127.0.0.1:5173
-
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+    frontend-url: ${FRONTEND_URL:}
