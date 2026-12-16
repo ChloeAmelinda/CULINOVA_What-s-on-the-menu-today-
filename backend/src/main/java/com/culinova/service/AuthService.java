@@ -198,7 +198,9 @@ public class AuthService {
         User user = users.findById(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Phiên đăng nhập không hợp lệ."));
         user.setFullName(req.fullName().trim());
-        if (req.avatarUrl() != null) {
+        if (Boolean.TRUE.equals(req.removeAvatar())) {
+            user.setAvatarUrl(null);
+        } else if (req.avatarUrl() != null) {
             String trimmed = req.avatarUrl().trim();
             user.setAvatarUrl(trimmed.isBlank() ? null : trimmed);
         }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -7,6 +7,7 @@ import {
   ImagePlus,
   ListChecks,
   Plus,
+  RotateCcw,
   Send,
   ShieldAlert,
   Trash2,
@@ -21,6 +22,7 @@ import {
   type IngredientCatalogItem,
   type MyDishDto,
 } from '../api/client';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { IngredientPicker } from '../components/IngredientPicker';
 import { useAuth } from '../auth/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
@@ -60,7 +62,11 @@ export function ContributePage() {
   const [steps, setSteps] = useState<string[]>(['']);
   const [allergenConfirmed, setAllergenConfirmed] = useState(false);
 
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [confirmRemoveImgOpen, setConfirmRemoveImgOpen] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -132,9 +138,13 @@ export function ContributePage() {
   };
 
   const handleUploadImage = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file) {
+      if (imageInputRef.current) imageInputRef.current.value = '';
+      return;
+    }
     setError('');
     if (file.size > 5 * 1024 * 1024) {
+      if (imageInputRef.current) imageInputRef.current.value = '';
       setError('Ảnh vượt quá 5MB. Vui lòng chọn ảnh nhẹ hơn.');
       return;
     }
@@ -142,23 +152,47 @@ export function ContributePage() {
     try {
       const res = await uploadApi.dishImage(file);
       setImageUrl(res.imageUrl);
+      if (imageInputRef.current) imageInputRef.current.value = '';
     } catch (e) {
       setError(toApiError(e).message);
     } finally {
       setUploading(false);
+      if (imageInputRef.current) imageInputRef.current.value = '';
     }
   };
 
-  const handleSubmit = async (e: FormEvent) => {
+  const resetFormFields = () => {
+    setName('');
+    setDuplicates([]);
+    setItemType('FOOD');
+    setCuisineType('VIET');
+    setMode('BOTH');
+    setPrepTimeMins('20');
+    setImageUrl(null);
+    if (imageInputRef.current) imageInputRef.current.value = '';
+    setEatOutMin('');
+    setEatOutMax('');
+    setIngredients([]);
+    setSteps(['']);
+    setAllergenConfirmed(false);
+    setError('');
+  };
+
+  const cleanSteps = useMemo(() => steps.map((s) => s.trim()).filter(Boolean), [steps]);
+
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setError('');
     setSuccessMsg('');
     if (name.trim().length < 2) return setError('Vui lòng nhập tên món ăn hoặc đồ uống (tối thiểu 2 ký tự).');
     if (ingredients.length === 0) return setError('Vui lòng chọn ít nhất 1 nguyên liệu chuẩn.');
-    const cleanSteps = steps.map((s) => s.trim()).filter(Boolean);
     if (cleanSteps.length === 0) return setError('Vui lòng nhập ít nhất 1 bước thực hiện.');
     if (!allergenConfirmed) return setError('Bạn bắt buộc phải tick xác nhận an toàn dị ứng trước khi gửi duyệt.');
+    setConfirmSubmitOpen(true);
+  };
 
+  const executeSubmitDish = async () => {
+    setError('');
     setSubmitting(true);
     try {
       await dishApi.createDish({
@@ -180,19 +214,14 @@ export function ContributePage() {
         allergenConfirmed,
       });
 
+      setConfirmSubmitOpen(false);
       setSuccessMsg('🎉 Đã gửi bài đóng góp thành công! Món của bạn đang ở trạng thái PENDING chờ Admin kiểm duyệt.');
-      setName('');
-      setDuplicates([]);
-      setImageUrl(null);
-      setEatOutMin('');
-      setEatOutMax('');
-      setIngredients([]);
-      setSteps(['']);
-      setAllergenConfirmed(false);
+      resetFormFields();
       loadMyDishes();
       setTab('MINE');
     } catch (err) {
       setError(toApiError(err).message);
+      setConfirmSubmitOpen(false);
     } finally {
       setSubmitting(false);
     }
@@ -286,7 +315,7 @@ export function ContributePage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="VD: Trứng chiên cà chua kiểu nhà, Trà sữa Oolong..."
-              className="mt-1.5 w-full rounded-full border border-sand-border bg-cream px-4 py-3 text-sm font-semibold text-forest outline-none focus:border-forest focus:bg-white"
+              className="mt-1.5 w-full rounded-full border border-sand-border bg-cream px-4 py-3 text-sm font-semibold text-forest outline-none focus:border-forest"
             />
             {duplicates.length > 0 && (
               <div className="mt-2.5 rounded-2xl border border-health-warn-border bg-health-warn-bg p-3.5 text-xs text-health-warn">
@@ -392,11 +421,16 @@ export function ContributePage() {
                 <ImagePlus className="h-4 w-4" />
                 <span>{uploading ? 'Đang tải ảnh lên…' : imageUrl ? 'Đổi ảnh khác' : 'Tải ảnh từ máy'}</span>
                 <input
+                  ref={imageInputRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   className="hidden"
                   disabled={uploading}
-                  onChange={(e) => handleUploadImage(e.target.files?.[0])}
+                  onChange={(e) => {
+                    const selected = e.target.files?.[0];
+                    e.currentTarget.value = '';
+                    void handleUploadImage(selected);
+                  }}
                 />
               </label>
               {imageUrl && (
@@ -404,7 +438,7 @@ export function ContributePage() {
                   <img src={imageUrl} alt="Xem trước món" className="h-16 w-16 rounded-2xl border border-sand-border object-cover" />
                   <button
                     type="button"
-                    onClick={() => setImageUrl(null)}
+                    onClick={() => setConfirmRemoveImgOpen(true)}
                     className="text-xs font-extrabold text-crimson hover:underline"
                   >
                     Gỡ ảnh
@@ -520,7 +554,7 @@ export function ContributePage() {
                   value={s}
                   placeholder={`Mô tả bước ${idx + 1}…`}
                   onChange={(e) => setSteps((prev) => prev.map((x, i) => (i === idx ? e.target.value : x)))}
-                  className="flex-1 rounded-full border border-sand-border bg-cream px-4 py-2.5 text-sm font-medium text-forest outline-none focus:border-forest focus:bg-white"
+                  className="flex-1 rounded-full border border-sand-border bg-cream px-4 py-2.5 text-sm font-medium text-forest outline-none focus:border-forest"
                 />
                 {steps.length > 1 && (
                   <button
@@ -558,14 +592,25 @@ export function ContributePage() {
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting || !allergenConfirmed}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-crimson py-3.5 text-sm font-extrabold text-white transition hover:bg-crimson-deep disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Send className="h-4 w-4" />
-            {submitting ? 'Đang gửi duyệt…' : 'Gửi duyệt bài (Trạng thái PENDING)'}
-          </button>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => setConfirmResetOpen(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-sand-border bg-cream px-6 py-3.5 text-sm font-extrabold text-sage transition hover:border-forest hover:text-forest disabled:opacity-50"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Làm mới form
+            </button>
+            <button
+              type="submit"
+              disabled={submitting || !allergenConfirmed}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-crimson py-3.5 text-sm font-extrabold text-white transition hover:bg-crimson-deep disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Send className="h-4 w-4" />
+              {submitting ? 'Đang gửi duyệt…' : 'Gửi đóng góp duyệt'}
+            </button>
+          </div>
         </form>
       ) : (
         /* TAB 2: TRANG THEO DÕI PENDING / APPROVED / REJECTED (US-09) */
@@ -668,6 +713,48 @@ export function ContributePage() {
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmSubmitOpen}
+        variant="primary"
+        title="Xác nhận gửi món lên kiểm duyệt?"
+        description={`Món "${name.trim()}" (${itemType === 'DRINK' ? 'Đồ uống' : 'Món ăn'}) • Giá tự nấu ước tính: ${formatVnd(totalCookPriceVnd)} • ${ingredients.length} nguyên liệu • ${cleanSteps.length} bước thực hiện. Bài sẽ được gửi với trạng thái PENDING chờ Admin duyệt.`}
+        confirmLabel="Gửi kiểm duyệt"
+        cancelLabel="Xem lại"
+        busy={submitting}
+        onConfirm={executeSubmitDish}
+        onCancel={() => setConfirmSubmitOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={confirmResetOpen}
+        variant="danger"
+        title="Làm mới biểu mẫu đóng góp?"
+        description="Toàn bộ tên món, ảnh đã tải, nguyên liệu và các bước thực hiện bạn vừa nhập sẽ bị xóa sạch."
+        confirmLabel="Làm mới form"
+        cancelLabel="Giữ lại"
+        onConfirm={() => {
+          resetFormFields();
+          setSuccessMsg('');
+          setConfirmResetOpen(false);
+        }}
+        onCancel={() => setConfirmResetOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={confirmRemoveImgOpen}
+        variant="danger"
+        title="Gỡ ảnh món đã tải lên?"
+        description="Ảnh xem trước hiện tại sẽ bị gỡ khỏi biểu mẫu. Bạn có thể tải ảnh khác bất kỳ lúc nào."
+        confirmLabel="Gỡ ảnh"
+        cancelLabel="Giữ lại"
+        onConfirm={() => {
+          setImageUrl(null);
+          if (imageInputRef.current) imageInputRef.current.value = '';
+          setConfirmRemoveImgOpen(false);
+        }}
+        onCancel={() => setConfirmRemoveImgOpen(false)}
+      />
     </section>
   );
 }

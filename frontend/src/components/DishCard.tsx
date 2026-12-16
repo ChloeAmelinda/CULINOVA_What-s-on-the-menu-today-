@@ -86,57 +86,63 @@ export function DishCard({
         to={`/dishes/${dish.id}`}
         className="group flex w-52 shrink-0 flex-col items-center text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
       >
-        {/* Idle: cắt tròn gọn sát món ăn (không khung chữ nhật); Hover/Focus: mở full khung ảnh vuông + hiện giá + pill Xem công thức */}
-        <div className="relative flex h-52 w-52 items-center justify-center">
-          <div
-            className={`relative flex h-44 w-44 items-center justify-center overflow-hidden rounded-full shadow-[0_14px_24px_-8px_rgba(20,67,61,0.22)] transition-all duration-300 group-hover:h-52 group-hover:w-52 group-hover:rounded-2xl group-hover:shadow-xl group-focus-visible:h-52 group-focus-visible:w-52 group-focus-visible:rounded-2xl group-focus-visible:shadow-xl motion-reduce:transition-none ${pickHoverBg(dish)}`}
-          >
-            {dish.imageUrl ? (
-              <img
-                src={dish.imageUrl}
-                alt={dish.name}
-                loading="lazy"
-                className={`h-full w-full scale-125 object-cover transition-transform duration-300 group-hover:scale-100 group-focus-visible:scale-100 motion-reduce:transition-none ${blocked ? 'opacity-50 grayscale' : ''}`}
-              />
-            ) : (
-              <span className={`text-7xl transition-transform duration-300 group-hover:scale-105 ${blocked ? 'opacity-50 grayscale' : ''}`}>
-                {pickEmoji(dish)}
+        <motion.div
+          whileHover={shouldReduceMotion ? undefined : { y: -4 }}
+          transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+          className="flex w-full flex-col items-center"
+        >
+          {/* Idle: cắt tròn gọn sát món ăn (composite scale, zero CLS); Hover/Focus: mở full khung ảnh vuông + hiện giá + pill Xem công thức */}
+          <div className="relative flex h-52 w-52 items-center justify-center">
+            <div
+              className={`relative flex h-52 w-52 scale-[0.85] items-center justify-center overflow-hidden rounded-[104px] bg-cream shadow-[0_14px_24px_-8px_rgba(20,67,61,0.22)] transition-[transform,border-radius,background-color,box-shadow] duration-300 ease-out group-hover:scale-100 group-hover:rounded-2xl group-hover:shadow-xl group-focus-visible:scale-100 group-focus-visible:rounded-2xl group-focus-visible:shadow-xl motion-reduce:transition-none ${pickHoverBg(dish)}`}
+            >
+              {dish.imageUrl ? (
+                <img
+                  src={dish.imageUrl}
+                  alt={dish.name}
+                  loading="lazy"
+                  className={`h-full w-full scale-100 object-cover transition-transform duration-300 ease-out group-hover:scale-[1.06] group-focus-visible:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${blocked ? 'opacity-50 grayscale' : ''}`}
+                />
+              ) : (
+                <span className={`text-7xl transition-transform duration-300 ease-out group-hover:scale-110 motion-reduce:transition-none ${blocked ? 'opacity-50 grayscale' : ''}`}>
+                  {pickEmoji(dish)}
+                </span>
+              )}
+
+              {/* Giá tiền: luôn hiện gọn trên mobile cảm ứng, và nổi lên khi hover/focus trên desktop */}
+              <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-black text-forest opacity-100 shadow-md transition-[transform,opacity] duration-200 md:-translate-y-2 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-visible:translate-y-0 md:group-focus-visible:opacity-100 motion-reduce:transition-none">
+                {displayPrice}
               </span>
-            )}
 
-            {/* Giá tiền: chỉ hiển thị khi hover/focus vào món ăn giống Olipop */}
-            <span className="pointer-events-none absolute top-3 left-3 -translate-y-2 rounded-full bg-white/95 px-3 py-1 text-xs font-black text-forest opacity-0 shadow-md transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transition-none">
-              {displayPrice}
-            </span>
+              {/* Nút Pill CTA dưới đáy ảnh: chỉ hiển thị khi hover/focus */}
+              <span className="pointer-events-none absolute inset-x-3 bottom-3 translate-y-3 rounded-full bg-forest px-3 py-2 text-center text-xs font-extrabold text-white opacity-0 shadow-lg transition-[transform,opacity] duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transition-none">
+                {blocked ? 'Xem món thay thế' : 'Xem công thức'}
+              </span>
+            </div>
 
-            {/* Nút Pill CTA dưới đáy ảnh: chỉ hiển thị khi hover/focus */}
-            <span className="pointer-events-none absolute inset-x-3 bottom-3 translate-y-3 rounded-full bg-forest px-3 py-2 text-center text-xs font-extrabold text-white opacity-0 shadow-lg transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transition-none">
-              {blocked ? 'Xem món thay thế' : 'Xem công thức'}
+            {/* Tem răng cưa xanh lục góc trên phải giống Olipop "Sale" */}
+            <span
+              className={`stamp pointer-events-none absolute top-1 right-1 z-10 flex h-13 w-13 rotate-12 items-center justify-center p-1 text-center text-[10px] leading-tight font-extrabold text-white shadow-sm transition-transform duration-200 group-hover:rotate-0 group-focus-visible:rotate-0 motion-reduce:transition-none ${
+                blocked ? 'bg-health-danger' : 'bg-badge-teal'
+              }`}
+            >
+              {badgeText}
             </span>
           </div>
 
-          {/* Tem răng cưa xanh lục góc trên phải giống Olipop "Sale" */}
-          <span
-            className={`stamp pointer-events-none absolute top-1 right-1 z-10 flex h-13 w-13 rotate-12 items-center justify-center p-1 text-center text-[10px] leading-tight font-extrabold text-white shadow-sm transition-transform duration-200 group-hover:rotate-0 group-focus-visible:rotate-0 motion-reduce:transition-none ${
-              blocked ? 'bg-health-danger' : 'bg-badge-teal'
-            }`}
-          >
-            {badgeText}
-          </span>
-        </div>
-
-        {/* Tên món, đánh giá sao gọn ngay dưới tên món & dòng phụ ngắn */}
-        <div className="mt-3 flex flex-col items-center gap-1 px-1">
-          <h3 title={dish.name} className="font-display line-clamp-1 text-base leading-snug font-black text-forest">
-            {dish.name}
-          </h3>
-          <StarRating mode="readOnly" compact size="xs" value={avgRating} reviewCount={reviewCount} />
-          <span className="text-[11px] font-bold text-sage">
-            {dish.itemType === 'DRINK' ? 'Đồ uống' : `Món ${CUISINE_LABEL[dish.cuisineType] ?? dish.cuisineType}`}
-            {dish.prepTimeMins != null ? ` • ${dish.prepTimeMins} phút` : ''}
-            {warn ? ' • Lưu ý bệnh lý' : ''}
-          </span>
-        </div>
+          {/* Tên món, đánh giá sao gọn ngay dưới tên món & dòng phụ ngắn */}
+          <div className="mt-3 flex flex-col items-center gap-1 px-1">
+            <h3 title={dish.name} className="font-display line-clamp-1 text-base leading-snug font-black text-forest transition-colors duration-200">
+              {dish.name}
+            </h3>
+            <StarRating mode="readOnly" compact size="xs" value={avgRating} reviewCount={reviewCount} />
+            <span className="text-[11px] font-bold text-sage">
+              {dish.itemType === 'DRINK' ? 'Đồ uống' : `Món ${CUISINE_LABEL[dish.cuisineType] ?? dish.cuisineType}`}
+              {dish.prepTimeMins != null ? ` • ${dish.prepTimeMins} phút` : ''}
+              {warn ? ' • Lưu ý bệnh lý' : ''}
+            </span>
+          </div>
+        </motion.div>
       </Link>
     );
   }
@@ -147,9 +153,9 @@ export function DishCard({
       className={`group relative flex rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${compact ? 'w-64 shrink-0' : 'w-full'}`}
     >
       <motion.div
-        whileHover={shouldReduceMotion ? undefined : { y: -6, scale: 1.015 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-        className="flex w-full flex-col overflow-hidden rounded-2xl border border-sand-border bg-white transition-shadow duration-200 group-hover:shadow-md group-focus-visible:shadow-md motion-reduce:transition-none"
+        whileHover={shouldReduceMotion ? undefined : { y: -4 }}
+        transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+        className="flex w-full flex-col overflow-hidden rounded-2xl border border-sand-border bg-white shadow-2xs transition-[box-shadow,border-color,background-color] duration-200 group-hover:border-forest/35 group-hover:shadow-lg group-focus-visible:shadow-lg motion-reduce:transition-none"
       >
         {/* Khung ảnh thật chuẩn Olipop + tem răng cưa + nút pill hover nằm gọn bên trong */}
         <div className={`relative flex h-48 items-center justify-center overflow-hidden bg-cream transition-colors duration-300 motion-reduce:transition-none ${pickHoverBg(dish)}`}>

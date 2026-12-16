@@ -32,7 +32,8 @@ public final class AuthDtos {
     public record UpdateProfileRequest(
             @NotBlank(message = "Vui lòng nhập họ tên") @Size(max = 100) String fullName,
             String avatarUrl,
-            @Size(max = 10) String preferredCurrency) {}
+            @Size(max = 10) String preferredCurrency,
+            Boolean removeAvatar) {}
 
     /** linked = true khi đăng nhập Google và tài khoản đã được gộp với tài khoản cùng email có sẵn. */
     public record AuthResponse(String accessToken, String refreshToken, long expiresInSeconds, UserDto user, boolean linked) {}

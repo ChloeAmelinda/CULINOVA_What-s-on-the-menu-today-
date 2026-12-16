@@ -275,6 +275,14 @@
   color: #EAF6F2;
 }
 
+:root[data-color-mode="dark"] .text-forest\/85 {
+  color: rgba(234, 246, 242, 0.85);
+}
+
+:root[data-color-mode="dark"] .hover\:text-forest:hover {
+  color: #EAF6F2;
+}
+
 :root[data-color-mode="dark"] .text-sage {
   color: #9ABCB5;
 }
@@ -290,6 +298,32 @@
   background-color: rgba(22, 38, 36, 0.94);
 }
 
+:root[data-color-mode="dark"] .bg-cream {
+  background-color: #13211F;
+}
+
+:root[data-color-mode="dark"] .hover\:bg-white:hover {
+  background-color: #1E3330;
+}
+
+:root[data-color-mode="dark"] .hover\:bg-white\/60:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+:root[data-color-mode="dark"] .focus\:bg-white:focus {
+  background-color: #132422 !important;
+  color: #EAF6F2 !important;
+}
+
+:root[data-color-mode="dark"] [class*="bg-pop-"].text-forest,
+:root[data-color-mode="dark"] [class*="bg-pop-"] .text-forest {
+  color: #EAF6F2;
+}
+
+:root[data-color-mode="dark"] [class*="bg-pop-"] .text-sage {
+  color: #B4D0CA;
+}
+
 :root[data-color-mode="dark"] .border-forest {
   border-color: #8CD3C1;
 }
@@ -302,8 +336,29 @@
 
 :root[data-color-mode="dark"] .bg-lime-pop,
 :root[data-color-mode="dark"] .bg-lime-pop.text-forest,
-:root[data-color-mode="dark"] .bg-lime-pop .text-forest {
+:root[data-color-mode="dark"] .bg-lime-pop .text-forest,
+:root[data-color-mode="dark"] :is(.bg-health-warn-bg, .bg-health-danger-bg, .bg-health-safe-bg) .text-forest:not(.bg-white *):not(.bg-cream *) {
   color: #14433D;
+}
+
+:root[data-color-mode="dark"] :is(.bg-health-warn-bg, .bg-health-danger-bg, .bg-health-safe-bg) .text-sage:not(.bg-white *):not(.bg-cream *) {
+  color: #4A635E;
+}
+
+:root[data-color-mode="dark"] .bg-health-safe-bg\/60 {
+  background-color: rgba(21, 128, 61, 0.25);
+}
+
+:root[data-color-mode="dark"] :is(.bg-white, .bg-cream) .text-health-danger:not(.bg-health-danger-bg):not(.bg-health-danger-bg *) {
+  color: #FCA5A5;
+}
+
+:root[data-color-mode="dark"] :is(.bg-white, .bg-cream) .text-crimson:not(.bg-pop-rose):not(.bg-pop-rose *) {
+  color: #FF759F;
+}
+
+:root[data-color-mode="dark"] :is(.bg-white, .bg-cream) .text-badge-teal {
+  color: #4FD1B5;
 }
 
 :root[data-color-mode="dark"] .bg-box-pink {
@@ -318,10 +373,56 @@
   color: #FFFFFF;
 }
 
-:root[data-color-mode="dark"] input,
-:root[data-color-mode="dark"] select,
-:root[data-color-mode="dark"] textarea {
+/* Dark Mode Form Controls — WCAG AA contrast, ghi đè bg-white/bg-cream/focus:bg-white & Chrome autofill */
+:root[data-color-mode="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.review-input):not(.bg-transparent),
+:root[data-color-mode="dark"] select:not(.review-input):not(.bg-transparent),
+:root[data-color-mode="dark"] textarea:not(.review-input):not(.bg-transparent) {
+  background-color: #0E1918;
   color: #EAF6F2;
+  border-color: #2B4540;
+  caret-color: #EAF6F2;
+}
+
+:root[data-color-mode="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.review-input).bg-transparent,
+:root[data-color-mode="dark"] textarea:not(.review-input).bg-transparent {
+  color: #EAF6F2;
+  caret-color: #EAF6F2;
+}
+
+:root[data-color-mode="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.review-input):not(.bg-transparent):focus,
+:root[data-color-mode="dark"] select:not(.review-input):not(.bg-transparent):focus,
+:root[data-color-mode="dark"] textarea:not(.review-input):not(.bg-transparent):focus,
+:root[data-color-mode="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.review-input).bg-white:focus,
+:root[data-color-mode="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.review-input).bg-cream:focus,
+:root[data-color-mode="dark"] select:not(.review-input).bg-white:focus,
+:root[data-color-mode="dark"] select:not(.review-input).bg-cream:focus,
+:root[data-color-mode="dark"] textarea:not(.review-input).bg-white:focus,
+:root[data-color-mode="dark"] textarea:not(.review-input).bg-cream:focus {
+  background-color: #132422 !important;
+  color: #EAF6F2 !important;
+  border-color: #8CD3C1;
+}
+
+:root[data-color-mode="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.review-input)::placeholder,
+:root[data-color-mode="dark"] textarea:not(.review-input)::placeholder {
+  color: #8CA8A1;
+  opacity: 1;
+}
+
+:root[data-color-mode="dark"] input:-webkit-autofill,
+:root[data-color-mode="dark"] input:-webkit-autofill:hover,
+:root[data-color-mode="dark"] input:-webkit-autofill:focus,
+:root[data-color-mode="dark"] textarea:-webkit-autofill,
+:root[data-color-mode="dark"] textarea:-webkit-autofill:hover,
+:root[data-color-mode="dark"] textarea:-webkit-autofill:focus,
+:root[data-color-mode="dark"] select:-webkit-autofill,
+:root[data-color-mode="dark"] select:-webkit-autofill:hover,
+:root[data-color-mode="dark"] select:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #0E1918 inset !important;
+  box-shadow: 0 0 0 1000px #0E1918 inset !important;
+  -webkit-text-fill-color: #EAF6F2 !important;
+  caret-color: #EAF6F2;
+  transition: background-color 5000s ease-in-out 0s;
 }
 
 /* Form nhập đánh giá: đảm bảo chữ & placeholder luôn tương phản cao ở cả Sáng và Tối */
@@ -387,6 +488,39 @@ body {
 .marquee {
   animation: marquee 30s linear infinite;
 }
+
+@keyframes shimmer-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--color-sand-border) 55%, transparent);
+}
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  animation: shimmer-slide 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+:root[data-color-mode="dark"] .skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(140, 211, 193, 0.14) 50%,
+    transparent 100%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marquee { animation: none; }
+  .skeleton-shimmer::after { animation: none; }
 }

@@ -437,8 +437,14 @@ export interface SubstitutionTip {
   reason: string;
 }
 
+export interface AiChatHistoryItem {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export interface AiAssistResponse {
   provider: string;
+  intent?: string;
   reply: string;
   detectedBudgetVnd: number | null;
   detectedItemType: string;
@@ -565,6 +571,15 @@ export const uploadApi = {
       })
       .then((r) => r.data);
   },
+  avatar: (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return apiClient
+      .post<{ imageUrl: string; filename: string; sizeBytes: number }>('/uploads/avatar', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((r) => r.data);
+  },
 };
 
 export const reportApi = {
@@ -647,13 +662,22 @@ export const adminApi = {
 };
 
 export const aiApi = {
-  assist: (b: { prompt: string; itemType?: string; allergyTagIds?: number[]; conditionTagIds?: number[] }) =>
-    apiClient.post<AiAssistResponse>('/ai/assist', b).then((r) => r.data),
+  assist: (b: {
+    prompt: string;
+    itemType?: string;
+    allergyTagIds?: number[];
+    conditionTagIds?: number[];
+    history?: AiChatHistoryItem[];
+  }) => apiClient.post<AiAssistResponse>('/ai/assist', b).then((r) => r.data),
 };
 
 export const userApi = {
-  updateProfile: (b: { fullName: string; avatarUrl?: string | null; preferredCurrency?: string }) =>
-    apiClient.put<UserDto>('/users/me/profile', b).then((r) => r.data),
+  updateProfile: (b: {
+    fullName: string;
+    avatarUrl?: string | null;
+    removeAvatar?: boolean;
+    preferredCurrency?: string;
+  }) => apiClient.put<UserDto>('/users/me/profile', b).then((r) => r.data),
 };
 
 export const checkBackendHealth = async () => {

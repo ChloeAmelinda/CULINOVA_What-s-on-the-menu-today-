@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -15,10 +15,12 @@ import {
   Save,
   ShieldCheck,
   Sun,
+  Trash2,
   User as UserIcon,
 } from 'lucide-react';
 import { toApiError, uploadApi, userApi } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useCurrency } from '../context/CurrencyContext';
 import { useHealthProfile } from '../context/HealthProfileContext';
 import { OLIPOP_THEMES, useTheme } from '../context/ThemeContext';
@@ -46,7 +48,10 @@ export function ProfilePage({ focusHealth = false }: { focusHealth?: boolean }) 
   const [prefCurrency, setPrefCurrency] = useState<CurrencyCode>(
     (user?.preferredCurrency as CurrencyCode) || currency,
   );
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [removingAvatar, setRemovingAvatar] = useState(false);
+  const [confirmRemoveAvatar, setConfirmRemoveAvatar] = useState(false);
   const [savingAccount, setSavingAccount] = useState(false);
   const [accountNotice, setAccountNotice] = useState('');
   const [accountError, setAccountError] = useState('');
@@ -54,6 +59,7 @@ export function ProfilePage({ focusHealth = false }: { focusHealth?: boolean }) 
   // Hồ sơ sức khỏe
   const [selectedAllergies, setSelectedAllergies] = useState<number[]>(allergyTagIds);
   const [selectedConditions, setSelectedConditions] = useState<number[]>(conditionTagIds);
+  const [confirmClearHealth, setConfirmClearHealth] = useState(false);
   const [healthNotice, setHealthNotice] = useState('');
   const [healthError, setHealthError] = useState('');
 
@@ -79,21 +85,59 @@ export function ProfilePage({ focusHealth = false }: { focusHealth?: boolean }) 
   }, [focusHealth]);
 
   const handleAvatarUpload = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file || !user) {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
     setAccountError('');
     setAccountNotice('');
     if (file.size > 5 * 1024 * 1024) {
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setAccountError('Ảnh đại diện vượt quá 5MB.');
       return;
     }
     setUploadingAvatar(true);
     try {
-      const up = await uploadApi.dishImage(file);
-      setAvatarUrl(up.imageUrl);
+      const up = await uploadApi.avatar(file);
+      const updated = await userApi.updateProfile({
+        fullName: fullName.trim() || user.fullName,
+        avatarUrl: up.imageUrl,
+        preferredCurrency: prefCurrency,
+      });
+      setAvatarUrl(updated.avatarUrl ?? up.imageUrl);
+      updateUser(updated);
+      setAccountNotice('Đã cập nhật ảnh đại diện mới!');
+      if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (e) {
       setAccountError(toApiError(e).message);
     } finally {
       setUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleConfirmRemoveAvatar = async () => {
+    if (!user) return;
+    setAccountError('');
+    setAccountNotice('');
+    setRemovingAvatar(true);
+    try {
+      const updated = await userApi.updateProfile({
+        fullName: fullName.trim() || user.fullName,
+        avatarUrl: '',
+        removeAvatar: true,
+        preferredCurrency: prefCurrency,
+      });
+      setAvatarUrl(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      updateUser(updated);
+      setAccountNotice('Đã xóa ảnh đại diện khỏi tài khoản!');
+      setConfirmRemoveAvatar(false);
+    } catch (e) {
+      setAccountError(toApiError(e).message);
+      setConfirmRemoveAvatar(false);
+    } finally {
+      setRemovingAvatar(false);
     }
   };
 
@@ -181,20 +225,26 @@ export function ProfilePage({ focusHealth = false }: { focusHealth?: boolean }) 
                 <Camera className="h-3.5 w-3.5" />
                 <span>{uploadingAvatar ? 'Đang tải…' : 'Đổi ảnh đại diện'}</span>
                 <input
+                  ref={fileInputRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   className="hidden"
-                  disabled={uploadingAvatar}
-                  onChange={(e) => handleAvatarUpload(e.target.files?.[0])}
+                  disabled={uploadingAvatar || removingAvatar}
+                  onChange={(e) => {
+                    const selected = e.target.files?.[0];
+                    e.currentTarget.value = '';
+                    void handleAvatarUpload(selected);
+                  }}
                 />
               </label>
               {avatarUrl && (
                 <button
                   type="button"
-                  onClick={() => setAvatarUrl(null)}
-                  className="text-[11px] font-bold text-sage hover:text-crimson hover:underline"
+                  disabled={uploadingAvatar || removingAvatar}
+                  onClick={() => setConfirmRemoveAvatar(true)}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-crimson hover:underline disabled:opacity-50"
                 >
-                  Xóa ảnh
+                  <Trash2 className="h-3 w-3" /> Xóa ảnh
                 </button>
               )}
             </div>
@@ -225,7 +275,7 @@ export function ProfilePage({ focusHealth = false }: { focusHealth?: boolean }) 
                     type="text"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="mt-1.5 w-full rounded-full border border-sand-border bg-cream px-4 py-2.5 text-sm font-semibold text-forest outline-none focus:border-forest focus:bg-white"
+                    className="mt-1.5 w-full rounded-full border border-sand-border bg-cream px-4 py-2.5 text-sm font-semibold text-forest outline-none focus:border-forest"
                   />
                 </label>
 
@@ -234,7 +284,7 @@ export function ProfilePage({ focusHealth = false }: { focusHealth?: boolean }) 
                   <select
                     value={prefCurrency}
                     onChange={(e) => setPrefCurrency(e.target.value as CurrencyCode)}
-                    className="mt-1.5 w-full rounded-full border border-sand-border bg-cream px-4 py-2.5 text-sm font-bold text-forest outline-none focus:border-forest focus:bg-white"
+                    className="mt-1.5 w-full rounded-full border border-sand-border bg-cream px-4 py-2.5 text-sm font-bold text-forest outline-none focus:border-forest"
                   >
                     <option value="VND">VNĐ (₫)</option>
                     <option value="USD">USD ($)</option>
@@ -311,7 +361,7 @@ export function ProfilePage({ focusHealth = false }: { focusHealth?: boolean }) 
                   type="button"
                   onClick={() => setColorMode(id)}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
-                    active ? 'bg-forest text-white shadow-2xs' : 'text-forest hover:bg-white/60'
+                    active ? 'bg-forest text-white shadow-2xs' : 'text-forest hover:bg-pop-mint/40'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" /> {label}
@@ -462,14 +512,12 @@ export function ProfilePage({ focusHealth = false }: { focusHealth?: boolean }) 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => {
-              setSelectedAllergies([]);
-              setSelectedConditions([]);
-              setHealthNotice('');
-            }}
-            className="rounded-full border-2 border-sand-border bg-white px-5 py-2.5 text-sm font-extrabold text-sage transition hover:border-forest hover:text-forest"
+            disabled={selectedAllergies.length === 0 && selectedConditions.length === 0}
+            onClick={() => setConfirmClearHealth(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border-2 border-sand-border bg-white px-5 py-2.5 text-sm font-extrabold text-sage transition hover:border-crimson hover:text-crimson disabled:cursor-not-allowed disabled:opacity-45"
           >
-            Xóa lựa chọn sức khỏe
+            <Trash2 className="h-4 w-4" />
+            Xóa tất cả tag sức khỏe
           </button>
 
           <button
@@ -490,6 +538,35 @@ export function ProfilePage({ focusHealth = false }: { focusHealth?: boolean }) 
           </p>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmRemoveAvatar}
+        variant="danger"
+        title="Xóa ảnh đại diện?"
+        description="Ảnh đại diện hiện tại sẽ bị gỡ khỏi tài khoản của bạn và trở về ký tự viết tắt mặc định."
+        confirmLabel="Xóa ảnh"
+        cancelLabel="Giữ lại"
+        busy={removingAvatar}
+        onConfirm={handleConfirmRemoveAvatar}
+        onCancel={() => setConfirmRemoveAvatar(false)}
+      />
+
+      <ConfirmDialog
+        open={confirmClearHealth}
+        variant="danger"
+        title="Xóa tất cả tag sức khỏe?"
+        description={`Bạn sắp bỏ chọn ${selectedAllergies.length} thẻ dị ứng và ${selectedConditions.length} thẻ bệnh lý nền. Nhấn "Lưu Hồ sơ sức khỏe" sau đó để cập nhật lên tài khoản.`}
+        confirmLabel="Xóa tất cả tag"
+        cancelLabel="Hủy"
+        onConfirm={() => {
+          setSelectedAllergies([]);
+          setSelectedConditions([]);
+          setHealthError('');
+          setHealthNotice('Đã bỏ chọn tất cả tag sức khỏe. Nhấn "Lưu Hồ sơ sức khỏe" để lưu thay đổi.');
+          setConfirmClearHealth(false);
+        }}
+        onCancel={() => setConfirmClearHealth(false)}
+      />
     </section>
   );
 }

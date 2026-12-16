@@ -35,10 +35,25 @@ import {
   type HealthTagDto,
   type ReportDto,
 } from '../api/client';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useAuth } from '../auth/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { useTheme } from '../context/ThemeContext';
 import type { CuisineType, DishMode, ItemType } from '../types/culinova';
+
+type PendingAdminAction =
+  | { type: 'DELETE_DISH'; dish: AdminDishDto }
+  | { type: 'MODERATE_DISH'; dish: AdminDishDto; nextStatus: 'APPROVED' | 'REJECTED'; reason: string }
+  | { type: 'DELETE_INGREDIENT'; ing: AdminIngredientDto }
+  | {
+      type: 'HANDLE_REPORT';
+      rep: ReportDto;
+      nextStatus: 'RESOLVED' | 'DISMISSED';
+      hideDish: boolean;
+      lockAuthor: boolean;
+    }
+  | { type: 'TOGGLE_USER'; target: AdminUserDto }
+  | { type: 'LOGOUT' };
 
 const REASON_LABELS: Record<string, string> = {
   WRONG_PRICE: 'Sai giá tiền',
@@ -112,6 +127,8 @@ export function AdminModerationPage() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingAdminAction | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   const isAdmin = user?.role === 'ADMIN';
 
@@ -301,8 +318,7 @@ export function AdminModerationPage() {
     }
   };
 
-  const handleDeleteDish = async (dish: AdminDishDto) => {
-    if (!window.confirm(`Xóa vĩnh viễn món "${dish.name}"?`)) return;
+  const executeDeleteDish = async (dish: AdminDishDto) => {
     setError('');
     setNotice('');
     setBusyId(dish.id);
@@ -318,14 +334,13 @@ export function AdminModerationPage() {
     }
   };
 
-  const handleModerate = async (dish: AdminDishDto, nextStatus: 'APPROVED' | 'REJECTED') => {
+  const handleDeleteDish = (dish: AdminDishDto) => {
+    setPendingAction({ type: 'DELETE_DISH', dish });
+  };
+
+  const executeModerate = async (dish: AdminDishDto, nextStatus: 'APPROVED' | 'REJECTED', reason: string) => {
     setError('');
     setNotice('');
-    const reason = (reasons[dish.id] ?? '').trim();
-    if (nextStatus === 'REJECTED' && reason.length < 10) {
-      setError('BR-07: Khi từ chối bài đăng, bắt buộc nhập lý do tối thiểu 10 ký tự.');
-      return;
-    }
     setBusyId(dish.id);
     try {
       await adminApi.moderateDish(dish.id, {
@@ -347,13 +362,27 @@ export function AdminModerationPage() {
     }
   };
 
-  const handleReportAction = async (rep: ReportDto, nextStatus: 'RESOLVED' | 'DISMISSED') => {
+  const handleModerate = (dish: AdminDishDto, nextStatus: 'APPROVED' | 'REJECTED') => {
+    setError('');
+    setNotice('');
+    const reason = (reasons[dish.id] ?? '').trim();
+    if (nextStatus === 'REJECTED' && reason.length < 10) {
+      setError('BR-07: Khi từ chối bài đăng, bắt buộc nhập lý do tối thiểu 10 ký tự.');
+      return;
+    }
+    setPendingAction({ type: 'MODERATE_DISH', dish, nextStatus, reason });
+  };
+
+  const executeReportAction = async (
+    rep: ReportDto,
+    nextStatus: 'RESOLVED' | 'DISMISSED',
+    hideDish: boolean,
+    lockAuthor: boolean,
+  ) => {
     setError('');
     setNotice('');
     setBusyId(rep.id);
     try {
-      const hideDish = nextStatus === 'RESOLVED' && Boolean(hideDishFlags[rep.id]);
-      const lockAuthor = nextStatus === 'RESOLVED' && Boolean(lockAuthorFlags[rep.id]);
       await adminApi.handleReport(rep.id, { status: nextStatus, hideDish, lockAuthor });
       setNotice(
         `Đã xử lý báo cáo #${rep.id} (${nextStatus})${hideDish ? ' • Đã ẩn bài vi phạm' : ''}${lockAuthor ? ' • Đã khóa tài khoản tác giả' : ''}.`,
@@ -369,7 +398,17 @@ export function AdminModerationPage() {
     }
   };
 
-  const handleToggleUserStatus = async (u: AdminUserDto) => {
+  const handleReportAction = (rep: ReportDto, nextStatus: 'RESOLVED' | 'DISMISSED') => {
+    const hideDish = nextStatus === 'RESOLVED' && Boolean(hideDishFlags[rep.id]);
+    const lockAuthor = nextStatus === 'RESOLVED' && Boolean(lockAuthorFlags[rep.id]);
+    if (hideDish || lockAuthor) {
+      setPendingAction({ type: 'HANDLE_REPORT', rep, nextStatus, hideDish, lockAuthor });
+      return;
+    }
+    void executeReportAction(rep, nextStatus, false, false);
+  };
+
+  const executeToggleUserStatus = async (u: AdminUserDto) => {
     setError('');
     setNotice('');
     setBusyId(u.id);
@@ -387,6 +426,10 @@ export function AdminModerationPage() {
     } finally {
       setBusyId(null);
     }
+  };
+
+  const handleToggleUserStatus = (u: AdminUserDto) => {
+    setPendingAction({ type: 'TOGGLE_USER', target: u });
   };
 
   const resetIngForm = () => {
@@ -424,7 +467,7 @@ export function AdminModerationPage() {
     }
   };
 
-  const handleDeleteIngredient = async (ing: AdminIngredientDto) => {
+  const executeDeleteIngredient = async (ing: AdminIngredientDto) => {
     setError('');
     setNotice('');
     try {
@@ -435,6 +478,129 @@ export function AdminModerationPage() {
       setError(toApiError(e).message);
     }
   };
+
+  const handleDeleteIngredient = (ing: AdminIngredientDto) => {
+    setPendingAction({ type: 'DELETE_INGREDIENT', ing });
+  };
+
+  const runPendingAction = async () => {
+    if (!pendingAction) return;
+    setConfirmBusy(true);
+    try {
+      switch (pendingAction.type) {
+        case 'DELETE_DISH':
+          await executeDeleteDish(pendingAction.dish);
+          break;
+        case 'MODERATE_DISH':
+          await executeModerate(pendingAction.dish, pendingAction.nextStatus, pendingAction.reason);
+          break;
+        case 'DELETE_INGREDIENT':
+          await executeDeleteIngredient(pendingAction.ing);
+          break;
+        case 'HANDLE_REPORT':
+          await executeReportAction(
+            pendingAction.rep,
+            pendingAction.nextStatus,
+            pendingAction.hideDish,
+            pendingAction.lockAuthor,
+          );
+          break;
+        case 'TOGGLE_USER':
+          await executeToggleUserStatus(pendingAction.target);
+          break;
+        case 'LOGOUT':
+          logout();
+          break;
+      }
+    } finally {
+      setConfirmBusy(false);
+      setPendingAction(null);
+    }
+  };
+
+  const getDialogProps = (action: PendingAdminAction | null) => {
+    if (!action) {
+      return {
+        open: false,
+        title: '',
+        description: '',
+        confirmLabel: 'Xác nhận',
+        variant: 'primary' as const,
+      };
+    }
+    switch (action.type) {
+      case 'DELETE_DISH':
+        return {
+          open: true,
+          variant: 'danger' as const,
+          title: `Xóa vĩnh viễn món "${action.dish.name}"?`,
+          description: 'Hành động này không thể hoàn tác. Món ăn và dữ liệu liên quan sẽ bị xóa khỏi hệ thống.',
+          confirmLabel: 'Xóa vĩnh viễn',
+        };
+      case 'MODERATE_DISH':
+        return action.nextStatus === 'APPROVED'
+          ? {
+              open: true,
+              variant: 'primary' as const,
+              title: `Duyệt công khai món "${action.dish.name}"?`,
+              description: `Món của ${action.dish.authorName} sẽ hiển thị công khai (APPROVED) cho tất cả người dùng${(repFlags[action.dish.id] ?? action.dish.representative) ? ' và được gắn cờ Đại diện Vòng quay.' : '.'}`,
+              confirmLabel: 'Duyệt công khai',
+            }
+          : {
+              open: true,
+              variant: 'danger' as const,
+              title: `Từ chối món "${action.dish.name}"?`,
+              description: `Bài viết sẽ chuyển sang REJECTED với lý do: "${action.reason}"`,
+              confirmLabel: 'Xác nhận từ chối',
+            };
+      case 'DELETE_INGREDIENT':
+        return {
+          open: true,
+          variant: 'danger' as const,
+          title: `Xóa nguyên liệu "${action.ing.name}"?`,
+          description: 'Nguyên liệu này sẽ bị gỡ khỏi danh mục chuẩn. Các món đang tham chiếu có thể bị ảnh hưởng.',
+          confirmLabel: 'Xóa nguyên liệu',
+        };
+      case 'HANDLE_REPORT': {
+        const effects: string[] = [];
+        if (action.hideDish) effects.push(`ẩn bài "${action.rep.dishName}"`);
+        if (action.lockAuthor) effects.push(`khóa tài khoản tác giả "${action.rep.dishAuthorName}"`);
+        return {
+          open: true,
+          variant: 'danger' as const,
+          title: `Xác nhận xử lý báo cáo #${action.rep.id}?`,
+          description: `Báo cáo sẽ được đánh dấu RESOLVED và hệ thống sẽ thực hiện: ${effects.join(' và ')}.`,
+          confirmLabel: 'Xác nhận xử lý',
+        };
+      }
+      case 'TOGGLE_USER':
+        return action.target.active
+          ? {
+              open: true,
+              variant: 'danger' as const,
+              title: `Khóa tài khoản "${action.target.fullName}"?`,
+              description: `Người dùng (${action.target.email}) sẽ bị vô hiệu hóa và không thể đăng nhập hay đóng góp bài mới.`,
+              confirmLabel: 'Khóa tài khoản',
+            }
+          : {
+              open: true,
+              variant: 'primary' as const,
+              title: `Mở khóa tài khoản "${action.target.fullName}"?`,
+              description: `Người dùng (${action.target.email}) sẽ được khôi phục quyền truy cập bình thường.`,
+              confirmLabel: 'Mở khóa',
+            };
+      case 'LOGOUT':
+        return {
+          open: true,
+          variant: 'danger' as const,
+          title: 'Đăng xuất khỏi trang Quản trị?',
+          description: 'Phiên làm việc Quản trị viên hiện tại sẽ kết thúc.',
+          confirmLabel: 'Đăng xuất',
+        };
+    }
+  };
+
+  const dialogProps = getDialogProps(pendingAction);
 
   const toggleIngTag = (id: number) => {
     setIngTags((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -514,7 +680,7 @@ export function AdminModerationPage() {
                   onClick={() => setTab(id)}
                   className={`flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold transition lg:w-full ${
                     active
-                      ? 'bg-white text-[#14433D] shadow-sm'
+                      ? 'bg-[#FFFFFF] text-[#14433D] shadow-sm'
                       : 'text-white/85 hover:bg-white/10 hover:text-white'
                   }`}
                 >
@@ -565,7 +731,7 @@ export function AdminModerationPage() {
             </div>
             <button
               type="button"
-              onClick={logout}
+              onClick={() => setPendingAction({ type: 'LOGOUT' })}
               title="Đăng xuất Admin"
               className="inline-flex shrink-0 items-center gap-1 rounded-full bg-crimson px-3 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-crimson-deep"
             >
@@ -841,6 +1007,7 @@ export function AdminModerationPage() {
                     className="hidden"
                     onChange={async (e) => {
                       const f = e.target.files?.[0];
+                      e.currentTarget.value = '';
                       if (!f) return;
                       setUploadingDishImg(true);
                       try {
@@ -1041,7 +1208,7 @@ export function AdminModerationPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => void handleDeleteDish(d)}
+                          onClick={() => handleDeleteDish(d)}
                           className="rounded-full border border-sand-border bg-white p-2 text-crimson hover:bg-health-danger-bg"
                           aria-label="Xóa món"
                         >
@@ -1160,7 +1327,7 @@ export function AdminModerationPage() {
                 <button
                   type="button"
                   disabled={busyId === u.id}
-                  onClick={() => void handleToggleUserStatus(u)}
+                  onClick={() => handleToggleUserStatus(u)}
                   className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold transition ${
                     u.active
                       ? 'border border-crimson bg-white text-crimson hover:bg-health-danger-bg'
@@ -1407,6 +1574,18 @@ export function AdminModerationPage() {
       )}
         </div>
       </main>
+
+      <ConfirmDialog
+        open={dialogProps.open}
+        variant={dialogProps.variant}
+        title={dialogProps.title}
+        description={dialogProps.description}
+        confirmLabel={dialogProps.confirmLabel}
+        cancelLabel="Hủy"
+        busy={confirmBusy}
+        onConfirm={runPendingAction}
+        onCancel={() => setPendingAction(null)}
+      />
     </div>
   );
 }

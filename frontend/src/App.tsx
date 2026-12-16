@@ -22,6 +22,7 @@ import { ThemeSwitcher } from './components/ThemeSwitcher';
 import { FloatingAiButton } from './components/FloatingAiButton';
 import { HolidayBackground } from './components/HolidayBackground';
 import { SiteFooter } from './components/SiteFooter';
+import { ConfirmDialog } from './components/ConfirmDialog';
 
 function Logo() {
   return (
@@ -39,6 +40,7 @@ function Logo() {
 
 function UserMenu() {
   const { user, logout } = useAuth();
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   if (!user) {
     return (
       <div className="flex items-center gap-1.5">
@@ -60,31 +62,47 @@ function UserMenu() {
   }
   const initial = (user.fullName || user.email || 'U').trim().charAt(0).toUpperCase();
   return (
-    <div className="flex items-center gap-1.5">
-      <Link
-        to="/profile"
-        title={`Tài khoản: ${user.fullName}`}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-sand-border bg-white py-1 pr-2.5 pl-1 text-xs font-extrabold text-forest transition hover:border-forest"
-      >
-        {user.avatarUrl ? (
-          <img src={user.avatarUrl} alt={user.fullName} className="h-7 w-7 rounded-full object-cover" />
-        ) : (
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-forest text-[11px] font-black text-white">
-            {initial}
-          </span>
-        )}
-        <span className="hidden max-w-[96px] truncate xl:inline">{user.fullName}</span>
-      </Link>
-      <button
-        type="button"
-        onClick={logout}
-        title="Đăng xuất"
-        aria-label="Đăng xuất"
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-sand-border bg-white text-forest transition hover:border-forest hover:bg-forest hover:text-white"
-      >
-        <LogOut className="h-3.5 w-3.5" />
-      </button>
-    </div>
+    <>
+      <div className="flex items-center gap-1.5">
+        <Link
+          to="/profile"
+          title={`Tài khoản: ${user.fullName}`}
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-sand-border bg-white py-1 pr-2.5 pl-1 text-xs font-extrabold text-forest transition hover:border-forest"
+        >
+          {user.avatarUrl ? (
+            <img src={user.avatarUrl} alt={user.fullName} className="h-7 w-7 rounded-full object-cover" />
+          ) : (
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-forest text-[11px] font-black text-white">
+              {initial}
+            </span>
+          )}
+          <span className="hidden max-w-[96px] truncate xl:inline">{user.fullName}</span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => setLogoutConfirmOpen(true)}
+          title="Đăng xuất"
+          aria-label="Đăng xuất"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-sand-border bg-white text-forest transition hover:border-forest hover:bg-forest hover:text-white"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      <ConfirmDialog
+        open={logoutConfirmOpen}
+        title="Đăng xuất khỏi Culinova?"
+        description="Phiên đăng nhập hiện tại của bạn sẽ kết thúc. Bạn vẫn có thể tiếp tục khám phá hoặc đăng nhập lại bất cứ lúc nào."
+        confirmLabel="Đăng xuất"
+        cancelLabel="Ở lại"
+        variant="danger"
+        onConfirm={() => {
+          setLogoutConfirmOpen(false);
+          logout();
+        }}
+        onCancel={() => setLogoutConfirmOpen(false)}
+      />
+    </>
   );
 }
 
@@ -195,7 +213,7 @@ function AppShell() {
         style={{ backgroundColor: 'var(--announcement-bg)', color: 'var(--cta-ink)' }}
       >
         {currentTheme.emoji ? `${currentTheme.emoji} ${currentTheme.label} • ` : ''}
-        Lọc dị ứng 100% tầng SQL • 40+ món Việt–Á–Âu &amp; Đồ uống
+        Gợi ý món ngon hợp túi tiền • Lọc dị ứng an toàn • 40+ món Việt–Á–Âu &amp; Đồ uống
       </div>
 
       {/* Navbar Olipop gọn 3 cột: Trái Link • Giữa Logo • Phải Công cụ */}
@@ -270,31 +288,39 @@ function AppShell() {
         </div>
 
         {/* Menu Mobile gọn khi bấm Hamburger */}
-        {mobileMenuOpen && (
-          <div className="space-y-3 border-t border-sand-border px-4 py-3 lg:hidden">
-            <nav className="flex flex-wrap gap-1.5" aria-label="Điều hướng di động">
-              <NavTab to="/" end onClick={() => setMobileMenuOpen(false)}>Trang chủ</NavTab>
-              <NavTab to="/explore" onClick={() => setMobileMenuOpen(false)}>Khám phá</NavTab>
-              <NavTab to="/random" onClick={() => setMobileMenuOpen(false)}>Vòng quay</NavTab>
-              <NavTab to="/contribute" onClick={() => setMobileMenuOpen(false)}>Đóng góp</NavTab>
-              <NavTab to="/profile" onClick={() => setMobileMenuOpen(false)}>Hồ sơ</NavTab>
-            </nav>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand-border pt-2.5">
-              <select
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                className="h-9 rounded-full border border-sand-border bg-white px-3 text-xs font-extrabold text-forest outline-none"
-                aria-label="Chọn mệnh giá tiền tệ"
-              >
-                <option value="VND">VNĐ ₫</option>
-                <option value="USD">USD $</option>
-                <option value="JPY">JPY ¥</option>
-                <option value="KRW">KRW ₩</option>
-              </select>
-              <UserMenu />
-            </div>
-          </div>
-        )}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.18, ease: [0, 0, 0.2, 1] }}
+              className="space-y-3 border-t border-sand-border px-4 py-3 lg:hidden"
+            >
+              <nav className="flex flex-wrap gap-1.5" aria-label="Điều hướng di động">
+                <NavTab to="/" end onClick={() => setMobileMenuOpen(false)}>Trang chủ</NavTab>
+                <NavTab to="/explore" onClick={() => setMobileMenuOpen(false)}>Khám phá</NavTab>
+                <NavTab to="/random" onClick={() => setMobileMenuOpen(false)}>Vòng quay</NavTab>
+                <NavTab to="/contribute" onClick={() => setMobileMenuOpen(false)}>Đóng góp</NavTab>
+                <NavTab to="/profile" onClick={() => setMobileMenuOpen(false)}>Hồ sơ</NavTab>
+              </nav>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand-border pt-2.5">
+                <select
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                  className="h-9 rounded-full border border-sand-border bg-white px-3 text-xs font-extrabold text-forest outline-none"
+                  aria-label="Chọn mệnh giá tiền tệ"
+                >
+                  <option value="VND">VNĐ ₫</option>
+                  <option value="USD">USD $</option>
+                  <option value="JPY">JPY ¥</option>
+                  <option value="KRW">KRW ₩</option>
+                </select>
+                <UserMenu />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       <PageContent />
@@ -302,8 +328,8 @@ function AppShell() {
       {/* Hiệu ứng nền & hạt rơi theo ngày lễ (chỉ hiển thị cho Guest/User, bỏ qua /admin/*) */}
       {!isAdminRoute && <HolidayBackground />}
 
-      {/* Nút Trợ lý AI tròn nổi ở góc dưới bên phải */}
-      <FloatingAiButton />
+      {/* Nút Trợ lý AI tròn nổi ở góc dưới bên phải (ẩn khi đang ở trang toàn màn hình AI) */}
+      {location.pathname !== '/ai-assistant' && <FloatingAiButton />}
 
       {/* Footer dùng chung cho tất cả các trang */}
       <SiteFooter />

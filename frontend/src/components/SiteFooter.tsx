@@ -27,7 +27,7 @@ export function SiteFooter() {
               CULINOVA
             </Link>
             <p className="max-w-sm text-xs leading-relaxed text-white/80">
-              Nền tảng gợi ý món ăn &amp; đồ uống thông minh theo ngân sách, đa tiền tệ PPP và lọc cứng dị ứng 100% ở tầng SQL.
+              Nền tảng gợi ý món ăn &amp; đồ uống thông minh theo ngân sách, đa tiền tệ PPP và lọc an toàn theo hồ sơ dị ứng.
             </p>
             {canRateSite && (
               <div className="pt-1">

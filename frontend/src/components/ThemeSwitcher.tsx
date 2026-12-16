@@ -184,7 +184,7 @@ export function ThemeSwitcher({
                 title={opt.label}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition ${
                   active
-                    ? 'border-white bg-white text-[#14433D] shadow-sm'
+                    ? 'border-white bg-[#FFFFFF] text-[#14433D] shadow-sm'
                     : 'border-white/25 bg-white/10 text-white/95 hover:bg-white/20'
                 }`}
               >
