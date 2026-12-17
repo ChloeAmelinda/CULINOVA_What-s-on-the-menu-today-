@@ -15,7 +15,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Tích hợp Supabase Storage REST API để upload ảnh món ăn và avatar người dùng
@@ -28,6 +31,10 @@ public class SupabaseStorageService {
     private static final String USER_AGENT = "Culinova-Backend/1.0";
     private static final String PUBLISHABLE_KEY_PREFIX = "sb_publishable_";
     private static final long BUCKET_FILE_SIZE_LIMIT_BYTES = 5_242_880L;
+    private static final Pattern JSON_MESSAGE_PATTERN = Pattern.compile("\"message\"\\s*:\\s*\"([^\"]{1,180})\"");
+    private static final Pattern JSON_ERROR_PATTERN = Pattern.compile("\"error\"\\s*:\\s*\"([^\"]{1,120})\"");
+    private static final Pattern JWT_ANON_ROLE_PATTERN = Pattern.compile("\"role\"\\s*:\\s*\"anon\"");
+    private static final Pattern WRAPPED_STATUS_PATTERN = Pattern.compile("\"statuscode\"\\s*:\\s*\"?(401|403|404|413|415)\"?");
 
     private final String supabaseUrl;
     private final String serviceKey;
@@ -72,9 +79,9 @@ public class SupabaseStorageService {
         if (!isConfigured()) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Supabase Storage chưa được cấu hình.");
         }
-        if (serviceKey.startsWith(PUBLISHABLE_KEY_PREFIX)) {
+        if (serviceKey.startsWith(PUBLISHABLE_KEY_PREFIX) || isAnonJwtKey(serviceKey)) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "SUPABASE_SERVICE_KEY đang dùng Publishable key — hãy đổi sang Secret key (sb_secret_...) hoặc service_role key trên Render.");
+                    "SUPABASE_SERVICE_KEY đang dùng Publishable/Anon key — hãy đổi sang Secret key (sb_secret_...) hoặc service_role key trên Render.");
         }
         String cleanFolder = sanitizeSegment(folder);
         String cleanFilename = sanitizeSegment(filename);
@@ -96,7 +103,8 @@ public class SupabaseStorageService {
             if (isBucketNotFound(status, response.body())) {
                 log.warn("Supabase Storage bucket '{}' chưa tồn tại (HTTP {}), tự động tạo public bucket và thử tải lại.",
                         bucket, status);
-                int createStatus = createPublicBucket();
+                HttpResponse<String> createResponse = createPublicBucket();
+                int createStatus = createResponse.statusCode();
                 if ((createStatus >= 200 && createStatus < 300) || createStatus == 409) {
                     HttpResponse<String> retryResponse = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
                     int retryStatus = retryResponse.statusCode();
@@ -105,12 +113,16 @@ public class SupabaseStorageService {
                     }
                     log.error("Supabase Storage upload lại sau khi tạo bucket thất bại (HTTP {}): {}",
                             retryStatus, retryResponse.body());
-                    throw buildUploadError(retryStatus);
+                    throw buildUploadError(retryStatus, retryResponse.body());
                 }
-                throw buildUploadError((createStatus == 401 || createStatus == 403) ? createStatus : status);
+                int effectiveCreateStatus = resolveEffectiveStatus(createStatus, createResponse.body());
+                if (effectiveCreateStatus == 401 || effectiveCreateStatus == 403) {
+                    throw buildUploadError(createStatus, createResponse.body());
+                }
+                throw buildUploadError(status, response.body());
             }
             log.error("Supabase Storage upload thất bại (HTTP {}): {}", status, response.body());
-            throw buildUploadError(status);
+            throw buildUploadError(status, response.body());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.error("Supabase Storage upload bị gián đoạn", e);
@@ -126,7 +138,7 @@ public class SupabaseStorageService {
         return supabaseUrl + "/storage/v1/object/public/" + bucket + "/" + normalizedPath;
     }
 
-    private int createPublicBucket() throws IOException, InterruptedException {
+    private HttpResponse<String> createPublicBucket() throws IOException, InterruptedException {
         String bucketEndpoint = supabaseUrl + "/storage/v1/bucket";
         String escapedBucket = escapeJson(bucket);
         String payload = "{\"id\":\"" + escapedBucket
@@ -145,7 +157,7 @@ public class SupabaseStorageService {
             log.error("Không thể tự tạo bucket '{}' trên Supabase Storage (HTTP {}): {}",
                     bucket, createStatus, createResponse.body());
         }
-        return createStatus;
+        return createResponse;
     }
 
     private HttpRequest.Builder newAuthorizedRequestBuilder(String endpoint) {
@@ -160,16 +172,101 @@ public class SupabaseStorageService {
         return builder;
     }
 
-    private ApiException buildUploadError(int status) {
-        String message = switch (status) {
-            case 401, 403 -> "Supabase Storage từ chối quyền ghi (HTTP " + status
-                    + ") — kiểm tra lại SUPABASE_SERVICE_KEY hoặc Storage Policy trên Supabase.";
+    private ApiException buildUploadError(int status, String responseBody) {
+        int effectiveStatus = resolveEffectiveStatus(status, responseBody);
+
+        String message = switch (effectiveStatus) {
+            case 401, 403 -> "Supabase Storage từ chối quyền ghi (HTTP " + effectiveStatus
+                    + ") — kiểm tra lại SUPABASE_SERVICE_KEY (phải là Secret key sb_secret_... hoặc service_role) và Storage Policy trên Supabase.";
             case 404 -> "Không tìm thấy bucket '" + bucket + "' trên Supabase Storage (HTTP 404).";
             case 413 -> "Ảnh vượt quá dung lượng cho phép của Supabase Storage.";
             case 415 -> "Định dạng ảnh không được Supabase Storage hỗ trợ.";
-            default -> "Không thể tải ảnh lên Supabase Storage (HTTP " + status + "). Vui lòng thử lại sau.";
+            default -> {
+                String detail = extractSafeErrorDetail(responseBody);
+                yield detail != null
+                        ? "Không thể tải ảnh lên Supabase Storage (HTTP " + status + ": " + detail + ")."
+                        : "Không thể tải ảnh lên Supabase Storage (HTTP " + status + "). Vui lòng thử lại sau.";
+            }
         };
         return new ApiException(HttpStatus.BAD_GATEWAY, message);
+    }
+
+    private static int resolveEffectiveStatus(int status, String responseBody) {
+        if (status != 400 || responseBody == null || responseBody.isBlank()) {
+            return status;
+        }
+        String lowerBody = responseBody.toLowerCase(Locale.ROOT);
+        Matcher statusMatcher = WRAPPED_STATUS_PATTERN.matcher(lowerBody);
+        if (statusMatcher.find()) {
+            return Integer.parseInt(statusMatcher.group(1));
+        }
+        if (lowerBody.contains("row-level security")
+                || lowerBody.contains("unauthorized")
+                || lowerBody.contains("invalidjwt")
+                || lowerBody.contains("invalid compact jws")
+                || lowerBody.contains("jwt expired")) {
+            return 403;
+        }
+        if (lowerBody.contains("bucket not found")) {
+            return 404;
+        }
+        if (lowerBody.contains("exceeded the maximum allowed size")) {
+            return 413;
+        }
+        if (lowerBody.contains("mime type")) {
+            return 415;
+        }
+        return status;
+    }
+
+    static boolean isAnonJwtKey(String key) {
+        if (!isJwtKey(key)) {
+            return false;
+        }
+        try {
+            String[] parts = key.split("\\.", -1);
+            String payloadJson = new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
+            return JWT_ANON_ROLE_PATTERN.matcher(payloadJson).find();
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private String extractSafeErrorDetail(String responseBody) {
+        if (responseBody == null || responseBody.isBlank()) {
+            return null;
+        }
+        String candidate = matchSanitizedGroup(JSON_MESSAGE_PATTERN, responseBody);
+        if (candidate == null) {
+            candidate = matchSanitizedGroup(JSON_ERROR_PATTERN, responseBody);
+        }
+        return candidate;
+    }
+
+    private String matchSanitizedGroup(Pattern pattern, String body) {
+        Matcher matcher = pattern.matcher(body);
+        if (!matcher.find()) {
+            return null;
+        }
+        String value = matcher.group(1).replaceAll("[\\r\\n]+", " ").trim();
+        while (value.endsWith("\\")) {
+            value = value.substring(0, value.length() - 1).trim();
+        }
+        if (value.isEmpty() || containsSensitiveMaterial(value)) {
+            return null;
+        }
+        return value;
+    }
+
+    private boolean containsSensitiveMaterial(String value) {
+        if (!serviceKey.isEmpty() && value.contains(serviceKey)) {
+            return true;
+        }
+        String lower = value.toLowerCase(Locale.ROOT);
+        return lower.contains("sb_secret_")
+                || lower.contains("sb_publishable_")
+                || lower.contains("bearer ")
+                || lower.contains("eyj");
     }
 
     static boolean isJwtKey(String key) {

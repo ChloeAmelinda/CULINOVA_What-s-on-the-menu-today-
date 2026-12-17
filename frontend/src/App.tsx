@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { ChevronDown, HeartPulse, LogOut, Menu, X } from 'lucide-react';
+import { HeartPulse, LogOut, Menu, User as UserIcon, X } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import type { CurrencyCode } from './types/culinova';
 import { HomePage } from './pages/HomePage';
@@ -28,7 +28,7 @@ function Logo() {
   return (
     <Link
       to="/"
-      className="font-display inline-flex items-center rounded-lg text-xl font-black text-forest transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:outline-none md:text-2xl"
+      className="font-display inline-flex items-center text-xl font-black tracking-tight text-forest transition-transform hover:scale-[1.03] md:text-2xl"
       aria-label="Culinova Trang chủ"
     >
       <span className="inline-block rounded-t-full border-[2.5px] border-b-0 border-forest px-3 pt-0.5 leading-tight">
@@ -38,45 +38,21 @@ function Logo() {
   );
 }
 
-function CurrencyPill({ className = '' }: { className?: string }) {
-  const { currency, setCurrency } = useCurrency();
-  return (
-    <div className={`relative inline-flex items-center ${className}`.trim()}>
-      <select
-        value={currency}
-        onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-        aria-label="Chọn mệnh giá tiền tệ"
-        className="h-10 cursor-pointer appearance-none rounded-full border border-sand-border bg-white pr-8 pl-3.5 text-xs font-extrabold text-forest transition hover:border-forest focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:outline-none"
-      >
-        <option value="VND">VNĐ ₫</option>
-        <option value="USD">USD $</option>
-        <option value="JPY">JPY ¥</option>
-        <option value="KRW">KRW ₩</option>
-      </select>
-      <ChevronDown
-        aria-hidden="true"
-        className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-sage"
-      />
-    </div>
-  );
-}
-
 function UserMenu() {
   const { user, logout } = useAuth();
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
-
   if (!user) {
     return (
       <div className="flex items-center gap-1.5">
         <Link
           to="/login"
-          className="inline-flex h-10 items-center rounded-full border border-forest/40 px-3.5 text-xs font-extrabold text-forest transition hover:bg-forest hover:text-white focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:outline-none"
+          className="rounded-full border border-forest/40 px-3 py-1.5 text-xs font-extrabold text-forest transition hover:bg-forest hover:text-white"
         >
           Đăng nhập
         </Link>
         <Link
           to="/register"
-          className="hidden h-10 items-center rounded-full px-4 text-xs font-extrabold text-white transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:outline-none sm:inline-flex"
+          className="hidden rounded-full px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:opacity-90 sm:inline-block"
           style={{ backgroundColor: 'var(--hero-left)' }}
         >
           Đăng ký
@@ -84,7 +60,6 @@ function UserMenu() {
       </div>
     );
   }
-
   const initial = (user.fullName || user.email || 'U').trim().charAt(0).toUpperCase();
   return (
     <>
@@ -92,7 +67,7 @@ function UserMenu() {
         <Link
           to="/profile"
           title={`Tài khoản: ${user.fullName}`}
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-sand-border bg-white py-1 pr-3 pl-1.5 text-xs font-extrabold text-forest transition hover:border-forest focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:outline-none"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-sand-border bg-white py-1 pr-2.5 pl-1 text-xs font-extrabold text-forest transition hover:border-forest"
         >
           {user.avatarUrl ? (
             <img src={user.avatarUrl} alt={user.fullName} className="h-7 w-7 rounded-full object-cover" />
@@ -108,9 +83,9 @@ function UserMenu() {
           onClick={() => setLogoutConfirmOpen(true)}
           title="Đăng xuất"
           aria-label="Đăng xuất"
-          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-sand-border bg-white text-forest transition hover:border-forest hover:bg-forest hover:text-white focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:outline-none"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-sand-border bg-white text-forest transition hover:border-forest hover:bg-forest hover:text-white"
         >
-          <LogOut className="h-4 w-4" />
+          <LogOut className="h-3.5 w-3.5" />
         </button>
       </div>
 
@@ -148,7 +123,7 @@ function NavTab({
       end={end}
       onClick={onClick}
       className={({ isActive }) =>
-        `relative inline-flex h-10 items-center rounded-full px-3.5 text-xs font-extrabold transition-colors focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:outline-none sm:text-sm ${
+        `relative rounded-full px-3 py-1.5 text-xs font-extrabold transition-colors sm:text-sm ${
           isActive ? 'text-white' : 'text-forest hover:bg-forest/10'
         }`
       }
@@ -158,7 +133,7 @@ function NavTab({
           {isActive && (
             <motion.span
               layoutId="header-nav-pill"
-              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 32 }}
               className="absolute inset-0 rounded-full bg-forest"
             />
           )}
@@ -174,37 +149,34 @@ function PageContent() {
   const isHome = location.pathname === '/';
 
   return (
-    <main
-      className={
-        isHome
-          ? 'relative z-10 w-full flex-1'
-          : 'relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 py-8'
-      }
-    >
-      <motion.div
-        key={location.pathname}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <Routes location={location}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/explore" element={<ExplorePage />} />
-          <Route path="/random" element={<RandomWheelPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/health-profile" element={<ProfilePage focusHealth />} />
-          <Route path="/dishes/:id" element={<DishDetailPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/verify-otp" element={<VerifyOtpPage />} />
-          <Route path="/contribute" element={<ContributePage />} />
-          <Route path="/ai-assistant" element={<AiAssistantPage />} />
-          <Route path="/admin" element={<AdminModerationPage />} />
-          <Route path="/admin/dashboard" element={<AdminModerationPage />} />
-          <Route path="/admin/moderation" element={<AdminModerationPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </motion.div>
+    <main className={isHome ? 'w-full flex-1' : 'mx-auto w-full max-w-6xl flex-1 px-4 py-8'}>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={location.pathname}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.22, ease: [0, 0, 0.2, 1] }}
+        >
+          <Routes location={location}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/explore" element={<ExplorePage />} />
+            <Route path="/random" element={<RandomWheelPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/health-profile" element={<ProfilePage focusHealth />} />
+            <Route path="/dishes/:id" element={<DishDetailPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/verify-otp" element={<VerifyOtpPage />} />
+            <Route path="/contribute" element={<ContributePage />} />
+            <Route path="/ai-assistant" element={<AiAssistantPage />} />
+            <Route path="/admin" element={<AdminModerationPage />} />
+            <Route path="/admin/dashboard" element={<AdminModerationPage />} />
+            <Route path="/admin/moderation" element={<AdminModerationPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </motion.div>
+      </AnimatePresence>
     </main>
   );
 }
@@ -213,6 +185,7 @@ function AppShell() {
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith('/admin');
   const { user } = useAuth();
+  const { currency, setCurrency } = useCurrency();
   const { activeCount } = useHealthProfile();
   const { currentTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -231,20 +204,13 @@ function AppShell() {
 
   return (
     <div
-      className="relative flex min-h-screen flex-col text-forest transition-colors duration-500"
+      className="flex min-h-screen flex-col text-forest transition-colors duration-500"
       style={{ backgroundColor: 'var(--bg-cream)' }}
     >
-      {/* Hiệu ứng nền & hạt rơi nhẹ theo ngày lễ (nằm lớp z-0 dưới nội dung chính, bỏ qua /admin/*) */}
-      {!isAdminRoute && <HolidayBackground />}
-
-      {/* Dải thông báo thanh lịch trên cả Light & Dark Mode */}
+      {/* Dải thông báo mảnh chuẩn Olipop */}
       <div
-        className="relative z-20 px-4 py-1.5 text-center text-[11px] font-extrabold tracking-wide transition-colors duration-300"
-        style={{
-          backgroundColor: 'var(--announcement-surface)',
-          color: 'var(--announcement-ink)',
-          borderBottom: '1px solid var(--announcement-border)',
-        }}
+        className="px-4 py-1 text-center text-[11px] font-extrabold tracking-wide transition-colors duration-500"
+        style={{ backgroundColor: 'var(--announcement-bg)', color: 'var(--cta-ink)' }}
       >
         {currentTheme.emoji ? `${currentTheme.emoji} ${currentTheme.label} • ` : ''}
         Gợi ý món ngon hợp túi tiền • Lọc dị ứng an toàn • 40+ món Việt–Á–Âu &amp; Đồ uống
@@ -252,7 +218,7 @@ function AppShell() {
 
       {/* Navbar Olipop gọn 3 cột: Trái Link • Giữa Logo • Phải Công cụ */}
       <header
-        className="sticky top-0 z-30 border-b border-sand-border backdrop-blur-md transition-colors duration-300"
+        className="sticky top-0 z-30 border-b border-sand-border backdrop-blur transition-colors duration-500"
         style={{ backgroundColor: 'color-mix(in srgb, var(--bg-cream) 92%, transparent)' }}
       >
         <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2.5">
@@ -263,7 +229,7 @@ function AppShell() {
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
               aria-expanded={mobileMenuOpen}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-sand-border bg-white text-forest transition hover:border-forest focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:outline-none lg:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-sand-border bg-white text-forest lg:hidden"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -281,25 +247,35 @@ function AppShell() {
             <Logo />
           </div>
 
-          {/* Cột phải: Tiền tệ + Giao diện/Lễ hội + Hồ sơ sức khỏe (/health-profile) + Tài khoản (/profile) */}
+          {/* Cột phải: Tiền tệ + Sáng/Tối/Ngày lễ + Hồ sơ sức khỏe + Tài khoản */}
           <div className="flex items-center justify-end gap-1.5 sm:gap-2">
-            <CurrencyPill className="hidden sm:inline-flex" />
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+              className="hidden h-9 rounded-full border border-sand-border bg-white px-2.5 text-xs font-extrabold text-forest outline-none focus:border-forest sm:block"
+              aria-label="Chọn mệnh giá tiền tệ"
+            >
+              <option value="VND">VNĐ ₫</option>
+              <option value="USD">USD $</option>
+              <option value="JPY">JPY ¥</option>
+              <option value="KRW">KRW ₩</option>
+            </select>
 
             <ThemeSwitcher variant="popover" />
 
             <Link
-              to="/health-profile"
-              title="Hồ sơ sức khỏe & dị ứng"
-              aria-label={
-                activeCount > 0
-                  ? `Hồ sơ sức khỏe và dị ứng (${activeCount} mục đang lọc)`
-                  : 'Hồ sơ sức khỏe và dị ứng'
-              }
-              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-sand-border bg-white text-forest transition hover:border-forest focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:outline-none"
+              to="/profile"
+              title="Hồ sơ cá nhân & sức khỏe"
+              aria-label="Hồ sơ cá nhân & sức khỏe"
+              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-sand-border bg-white text-forest transition hover:border-forest"
             >
-              <HeartPulse className={`h-4 w-4 ${activeCount > 0 ? 'text-crimson' : ''}`} />
+              {activeCount > 0 ? (
+                <HeartPulse className="h-4 w-4 text-crimson" />
+              ) : (
+                <UserIcon className="h-4 w-4" />
+              )}
               {activeCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-crimson px-1 text-[10px] font-black text-white shadow-xs">
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-crimson px-1 text-[10px] font-black text-white">
                   {activeCount}
                 </span>
               )}
@@ -315,10 +291,10 @@ function AppShell() {
         <AnimatePresence>
           {mobileMenuOpen && (
             <motion.div
-              initial={{ opacity: 0, y: -6 }}
+              initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.18, ease: [0, 0, 0.2, 1] }}
               className="space-y-3 border-t border-sand-border px-4 py-3 lg:hidden"
             >
               <nav className="flex flex-wrap gap-1.5" aria-label="Điều hướng di động">
@@ -326,10 +302,20 @@ function AppShell() {
                 <NavTab to="/explore" onClick={() => setMobileMenuOpen(false)}>Khám phá</NavTab>
                 <NavTab to="/random" onClick={() => setMobileMenuOpen(false)}>Vòng quay</NavTab>
                 <NavTab to="/contribute" onClick={() => setMobileMenuOpen(false)}>Đóng góp</NavTab>
-                <NavTab to="/health-profile" onClick={() => setMobileMenuOpen(false)}>Sức khỏe</NavTab>
+                <NavTab to="/profile" onClick={() => setMobileMenuOpen(false)}>Hồ sơ</NavTab>
               </nav>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand-border pt-2.5">
-                <CurrencyPill />
+                <select
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                  className="h-9 rounded-full border border-sand-border bg-white px-3 text-xs font-extrabold text-forest outline-none"
+                  aria-label="Chọn mệnh giá tiền tệ"
+                >
+                  <option value="VND">VNĐ ₫</option>
+                  <option value="USD">USD $</option>
+                  <option value="JPY">JPY ¥</option>
+                  <option value="KRW">KRW ₩</option>
+                </select>
                 <UserMenu />
               </div>
             </motion.div>
@@ -339,7 +325,10 @@ function AppShell() {
 
       <PageContent />
 
-      {/* Nút Trợ lý AI tròn nổi duy nhất ở góc dưới bên phải (ẩn khi đang ở trang toàn màn hình AI) */}
+      {/* Hiệu ứng nền & hạt rơi theo ngày lễ (chỉ hiển thị cho Guest/User, bỏ qua /admin/*) */}
+      {!isAdminRoute && <HolidayBackground />}
+
+      {/* Nút Trợ lý AI tròn nổi ở góc dưới bên phải (ẩn khi đang ở trang toàn màn hình AI) */}
       {location.pathname !== '/ai-assistant' && <FloatingAiButton />}
 
       {/* Footer dùng chung cho tất cả các trang */}

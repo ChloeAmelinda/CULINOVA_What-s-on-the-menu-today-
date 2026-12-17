@@ -22,71 +22,29 @@ interface SliceStyle {
 const VIEW_W = 400;
 const VIEW_H = 420;
 const CX = 200;
-const CY = 216;
-const OUTER_R = 190;
-const BEZEL_DOT_R = 183;
-const SLICE_R = 176;
+const CY = 215;
+const OUTER_R = 186;
+const SLICE_R = 182;
 const HUB_R = 42;
-const TEXT_OUTER_R = 162; // Khoảng chữ an toàn từ r = 56 đến r = 162 (cách tâm HUB_R = 42 một khoảng thoáng 14px)
-const BEZEL_DOT_COUNT = 16;
+const TEXT_OUTER_R = 168; // Khoảng chữ an toàn từ r = 56 đến r = 168 (cách tâm HUB_R = 42 một khoảng thoáng 14px)
 
-const DARK_INK = '#14433D';
-const LIGHT_INK = '#FFFFFF';
-const DARK_INK_LUMINANCE = 0.045; // Độ sáng tương đối WCAG 2.1 của Deep Forest Teal (#14433D)
-
-/**
- * Bảng màu Olipop Retro-Modern (đồng bộ DESIGN.md), xen kẽ giữa tông trầm sang trọng
- * và tông pastel kem tươi. Mỗi múi đạt tương phản chữ WCAG AA >= 4.5:1.
- */
-const OLIPOP_SLICE_COLORS: readonly string[] = [
-  '#E50046', // Berry Crimson
-  '#FDE68A', // Honey Cream
-  '#007B66', // Emerald Teal
-  '#FFD6A5', // Peach Sorbet
-  '#4E0720', // Deep Burgundy
-  '#A6EC62', // Bright Lime
-  '#14433D', // Deep Forest Teal
-  '#E9D5FF', // Lavender Pop
-  '#15803D', // Orchard Green
-  '#FECDD3', // Rose Blush
+const SLICE_PALETTE: readonly SliceStyle[] = [
+  { bg: '#8B5CF6', text: '#FFFFFF' }, // Tím violet
+  { bg: '#EC4899', text: '#FFFFFF' }, // Hồng cánh sen
+  { bg: '#0891B2', text: '#FFFFFF' }, // Xanh cyan
+  { bg: '#F59E0B', text: '#14433D' }, // Cam vàng hổ phách
+  { bg: '#0D9488', text: '#FFFFFF' }, // Xanh ngọc
+  { bg: '#E11D48', text: '#FFFFFF' }, // Đỏ berry
+  { bg: '#6366F1', text: '#FFFFFF' }, // Tím indigo
+  { bg: '#15803D', text: '#FFFFFF' }, // Xanh lá
 ] as const;
-
-function relativeLuminance(hex: string): number {
-  const clean = hex.replace('#', '');
-  const r = parseInt(clean.slice(0, 2), 16) / 255;
-  const g = parseInt(clean.slice(2, 4), 16) / 255;
-  const b = parseInt(clean.slice(4, 6), 16) / 255;
-  const linearize = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-  return 0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b);
-}
-
-function getContrastingTextColor(bgHex: string): typeof LIGHT_INK | typeof DARK_INK {
-  const lum = relativeLuminance(bgHex);
-  const contrastWithWhite = (1 + 0.05) / (lum + 0.05);
-  const contrastWithForest = (lum + 0.05) / (DARK_INK_LUMINANCE + 0.05);
-  return contrastWithWhite >= contrastWithForest ? LIGHT_INK : DARK_INK;
-}
-
-const SLICE_PALETTE: readonly SliceStyle[] = OLIPOP_SLICE_COLORS.map((bg) => ({
-  bg,
-  text: getContrastingTextColor(bg),
-}));
-
-const BEZEL_DOTS = Array.from({ length: BEZEL_DOT_COUNT }, (_, idx) => {
-  const angleDeg = -90 + (idx * 360) / BEZEL_DOT_COUNT;
-  return {
-    idx,
-    ...polarToCartesian(CX, CY, BEZEL_DOT_R, angleDeg),
-    accent: idx % 2 === 0,
-  };
-});
 
 function getSliceStyles(count: number): SliceStyle[] {
   const paletteLen = SLICE_PALETTE.length;
   return Array.from({ length: count }, (_, idx) => {
     // Tránh múi cuối trùng màu múi đầu (index 0) khi count - 1 chia hết cho độ dài bảng màu
     if (count > 1 && idx === count - 1 && idx % paletteLen === 0) {
-      return SLICE_PALETTE[3];
+      return SLICE_PALETTE[2];
     }
     return SLICE_PALETTE[idx % paletteLen];
   });
@@ -161,58 +119,40 @@ export function RandomWheelSvg({
         <defs>
           {/* Bóng đổ mềm 3D cho bánh xe */}
           <filter id={wheelShadowId} x="-15%" y="-15%" width="130%" height="135%">
-            <feDropShadow dx="0" dy="8" stdDeviation="10" floodColor="#14433D" floodOpacity="0.22" />
+            <feDropShadow dx="0" dy="8" stdDeviation="10" floodColor="#0F172A" floodOpacity="0.18" />
           </filter>
 
-          {/* Bóng đổ nhẹ cho tâm vòng quay */}
+          {/* Bóng đổ nhẹ cho tâm trắng */}
           <filter id={hubShadowId} x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="0" dy="2" stdDeviation="3.5" floodColor="#14433D" floodOpacity="0.24" />
+            <feDropShadow dx="0" dy="2" stdDeviation="3.5" floodColor="#0F172A" floodOpacity="0.16" />
           </filter>
 
           {/* Bóng đổ nhẹ cho kim chỉ 12h */}
           <filter id={pointerShadowId} x="-35%" y="-25%" width="170%" height="165%">
-            <feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#14433D" floodOpacity="0.28" />
+            <feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.22" />
           </filter>
         </defs>
 
-        {/* Vành ngoài Olipop Deep Forest Teal với viền kem mảnh nổi bật trên cả Light & Dark Mode */}
+        {/* Đĩa nền ngoài cùng với bóng đổ 3D mềm và viền mảnh tinh tế 2.5px */}
         <circle
           cx={CX}
           cy={CY}
           r={OUTER_R}
-          fill="#14433D"
-          stroke="#E8DFD5"
-          strokeOpacity={0.85}
+          fill="#FFFFFF"
+          stroke="#E2E8F0"
           strokeWidth={2.5}
           filter={`url(#${wheelShadowId})`}
           aria-hidden="true"
         />
 
-        {/* Các đinh tán / chấm đèn trang trí nhẹ nhàng quanh vành ngoài */}
-        <g aria-hidden="true">
-          {BEZEL_DOTS.map((dot) => (
-            <circle
-              key={dot.idx}
-              cx={dot.x}
-              cy={dot.y}
-              r={dot.accent ? 3.2 : 2.2}
-              fill={dot.accent ? '#FDE68A' : '#FFF9F2'}
-              fillOpacity={dot.accent ? 0.95 : 0.72}
-            />
-          ))}
-        </g>
-
-        {/* Nhóm bánh xe xoay quanh tâm (200, 216) theo chiều kim đồng hồ */}
-        <g
-          transform={`rotate(${rotationDeg} ${CX} ${CY})`}
-          style={{ willChange: spinning ? 'transform' : 'auto' }}
-        >
+        {/* Nhóm bánh xe xoay quanh tâm (200, 215) theo chiều kim đồng hồ */}
+        <g transform={`rotate(${rotationDeg} ${CX} ${CY})`}>
           {count === 0 ? (
             <g>
-              <circle cx={CX} cy={CY} r={SLICE_R} fill="#FFF9F2" stroke="#E8DFD5" strokeWidth={1.5} />
+              <circle cx={CX} cy={CY} r={SLICE_R} fill="#F8FAFC" stroke="#E2E8F0" strokeWidth={1.5} />
               <text
                 x={CX}
-                y={CY - 96}
+                y={CY - 102}
                 textAnchor="middle"
                 dominantBaseline="central"
                 fill="#4A635E"
@@ -229,7 +169,7 @@ export function RandomWheelSvg({
               <circle cx={CX} cy={CY} r={SLICE_R} fill={sliceStyles[0].bg} />
               <text
                 x={CX}
-                y={CY - 102}
+                y={CY - 108}
                 textAnchor="middle"
                 dominantBaseline="central"
                 fill={sliceStyles[0].text}
@@ -256,7 +196,7 @@ export function RandomWheelSvg({
                     <path
                       d={buildSlicePath(startAngle, endAngle, SLICE_R)}
                       fill={style.bg}
-                      stroke="#FFF9F2"
+                      stroke="#FFFFFF"
                       strokeWidth={sliceStroke}
                       strokeLinejoin="round"
                     />
@@ -281,62 +221,54 @@ export function RandomWheelSvg({
             </g>
           )}
 
-          {/* Viền kem ấm làm nét mép ngoài các múi */}
+          {/* Viền tròn mảnh làm nét lại mép ngoài các múi */}
           <circle
             cx={CX}
             cy={CY}
             r={SLICE_R}
             fill="none"
-            stroke="#FFF9F2"
-            strokeWidth={2.5}
+            stroke="#FFFFFF"
+            strokeWidth={2}
             pointerEvents="none"
           />
         </g>
 
-        {/* Vành cổ tâm vòng quay Deep Forest + mặt kem ấm sắc nét cả Light & Dark Mode */}
+        {/* Tâm vòng tròn trắng tinh sạch với viền xám nhạt mảnh */}
         <circle
           cx={CX}
           cy={CY}
-          r={HUB_R + 3}
-          fill="#14433D"
-          stroke="#FFF9F2"
-          strokeWidth={2.5}
+          r={HUB_R}
+          fill="#FFFFFF"
+          stroke="#E2E8F0"
+          strokeWidth={2}
           filter={`url(#${hubShadowId})`}
           aria-hidden="true"
         />
-        <circle
-          cx={CX}
-          cy={CY}
-          r={HUB_R - 2}
-          fill="#FFF9F2"
-          aria-hidden="true"
-        />
 
-        {/* Kim chỉ tam giác đỉnh 12 giờ — Berry Crimson viền kem sắc nét + đinh tán vàng, nảy nhẹ khi qua ranh giới múi */}
+        {/* Kim chỉ tam giác đỉnh 12 giờ — màu tím viền trắng sắc nét, nảy nhẹ khi qua ranh giới múi */}
         <g
           aria-hidden="true"
           className="transition-transform duration-100 ease-out motion-reduce:transition-none"
           style={{
             transform: pointerBounce ? 'rotate(-16deg)' : 'rotate(0deg)',
-            transformOrigin: '200px 10px',
+            transformOrigin: '200px 8px',
             transformBox: 'view-box',
           }}
         >
           <path
-            d="M 200 44 L 185 13 Q 184 6 191 6 L 209 6 Q 216 6 215 13 Z"
-            fill="#E50046"
-            stroke="#FFF9F2"
+            d="M 200 40 L 186 11 Q 185 5 191 5 L 209 5 Q 215 5 214 11 Z"
+            fill="#7C3AED"
+            stroke="#FFFFFF"
             strokeWidth={3}
             strokeLinejoin="round"
             filter={`url(#${pointerShadowId})`}
           />
-          <circle cx={200} cy={15} r={3.5} fill="#FDE68A" />
         </g>
       </svg>
 
-      {/* Nút tròn trung tâm đặt chồng chính xác tại tâm (200, 216) của viewBox 400x420 */}
+      {/* Nút tròn trung tâm đặt chồng chính xác tại tâm (200, 215) của viewBox 400x420 */}
       <div
-        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[19%] aspect-square"
+        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[19.5%] aspect-square"
         style={{ left: '50%', top: `${(CY / VIEW_H) * 100}%` }}
       >
         <button
@@ -347,13 +279,13 @@ export function RandomWheelSvg({
           aria-busy={spinning}
           className={[
             'pointer-events-auto flex h-full w-full items-center justify-center rounded-full',
-            'bg-[#FFF9F2] text-[#14433D]',
+            'bg-[#FFFFFF] text-[#14433D]',
             'font-sans text-xs sm:text-sm font-black tracking-wider uppercase',
-            'transition-[transform,background-color] duration-150 motion-reduce:transition-none motion-reduce:transform-none',
-            'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#A6EC62]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#14433D]',
+            'transition-transform duration-150 motion-reduce:transition-none motion-reduce:transform-none',
+            'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8B5CF6]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFFFF]',
             isDisabled
               ? 'cursor-not-allowed opacity-70'
-              : 'cursor-pointer hover:bg-[#A6EC62] hover:scale-105 active:scale-95',
+              : 'cursor-pointer hover:bg-[#F8FAFC] hover:scale-105 active:scale-95',
           ].join(' ')}
         >
           <span>{isDisabled ? '...' : 'QUAY'}</span>

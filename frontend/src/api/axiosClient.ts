@@ -13,7 +13,7 @@ export interface StoredTokens {
 export interface RefreshAuthPayload {
   accessToken: string;
   refreshToken: string;
-  expiresInSeconds?: number;
+  expiresInSeconds?: number
   user?: {
     id: number;
     email: string;

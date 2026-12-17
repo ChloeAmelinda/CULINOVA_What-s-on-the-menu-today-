@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Check, Monitor, Moon, Palette, Sparkles, Sun } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { Monitor, Moon, Palette, Sparkles, Sun } from 'lucide-react';
+import { motion } from 'motion/react';
 import { OLIPOP_THEMES, useTheme, type ColorMode } from '../context/ThemeContext';
-import { useHolidayFxControl } from './HolidayBackground';
 
 const COLOR_MODES: { id: ColorMode; label: string; Icon: typeof Sun }[] = [
   { id: 'light', label: 'Sáng', Icon: Sun },
@@ -19,7 +18,6 @@ export function ThemeSwitcher({
 }) {
   const uid = useId();
   const { theme, setTheme, currentTheme, colorMode, setColorMode, resolvedColorMode } = useTheme();
-  const { holidayFxEnabled, toggleHolidayFx } = useHolidayFxControl();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -52,172 +50,103 @@ export function ThemeSwitcher({
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          aria-haspopup="dialog"
-          aria-label="Chế độ sáng tối, bảng màu và hiệu ứng lễ hội"
-          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-sand-border bg-white px-3 text-xs font-extrabold text-forest transition hover:border-forest focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:outline-none"
+          aria-label="Chế độ sáng tối và màu nền lễ hội"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-sand-border bg-white px-2.5 text-xs font-extrabold text-forest transition hover:border-forest"
         >
-          <ModeIcon className="h-4 w-4 shrink-0" />
+          <ModeIcon className="h-3.5 w-3.5 shrink-0" />
           <span
-            className="h-3.5 w-3.5 shrink-0 rounded-full border border-forest/25"
+            className="h-3.5 w-3.5 rounded-full border border-forest/30"
             style={{
               background: `linear-gradient(135deg, ${currentTheme.heroHex} 0 55%, ${currentTheme.accentHex} 55% 100%)`,
             }}
           />
-          {currentTheme.emoji && (
-            <span aria-hidden="true" className="text-sm leading-none">
-              {currentTheme.emoji}
-            </span>
-          )}
+          {currentTheme.emoji && <span aria-hidden="true">{currentTheme.emoji}</span>}
         </button>
 
-        <AnimatePresence>
-          {open && (
-            <motion.div
-              role="dialog"
-              aria-label="Cài đặt giao diện và chủ đề"
-              initial={{ opacity: 0, y: 6, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 4, scale: 0.98 }}
-              transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute right-0 z-50 mt-2.5 w-[304px] max-w-[calc(100vw-2rem)] space-y-3.5 rounded-2xl border border-sand-border p-4"
-              style={{
-                backgroundColor: 'var(--surface-elevated)',
-                boxShadow: 'var(--shadow-popover)',
-              }}
-            >
-              {/* Nhóm 1: Chế độ hiển thị Sáng / Tối / Hệ thống */}
-              <div>
-                <p className="mb-2 text-[11px] font-extrabold tracking-wider text-sage uppercase">
-                  Chế độ hiển thị
-                </p>
-                <div className="grid grid-cols-3 gap-1 rounded-full border border-sand-border/80 bg-cream p-1">
-                  {COLOR_MODES.map(({ id, label, Icon }) => {
-                    const active = colorMode === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setColorMode(id)}
-                        aria-pressed={active}
-                        className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-full px-2 text-[11px] font-extrabold transition focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:outline-none ${
-                          active ? 'bg-forest text-white shadow-2xs' : 'text-forest hover:bg-white/60'
-                        }`}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Nhóm 2: 4 Bảng màu Olipop */}
-              <div className="border-t border-sand-border/80 pt-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-sage uppercase">
-                    <Palette className="h-3.5 w-3.5 text-forest" />
-                    Bảng màu Olipop
-                  </p>
-                  <span className="text-[10px] font-bold text-sage">4 màu</span>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {classicThemes.map((opt) => {
-                    const active = theme === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setTheme(opt.id)}
-                        aria-pressed={active}
-                        className={`flex h-9 cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 text-left text-xs font-extrabold transition focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:outline-none ${
-                          active
-                            ? 'border-forest bg-pop-mint/60 text-forest'
-                            : 'border-sand-border bg-cream/70 text-forest hover:border-forest/50'
-                        }`}
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <span
-                            className="h-4 w-4 shrink-0 rounded-full border border-forest/20"
-                            style={{
-                              background: `linear-gradient(135deg, ${opt.heroHex} 0 55%, ${opt.accentHex} 55% 100%)`,
-                            }}
-                          />
-                          <span className="truncate">{opt.shortLabel}</span>
-                        </span>
-                        {active && <Check className="h-3.5 w-3.5 shrink-0 text-forest" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Nhóm 3: 5 Chủ đề Ngày lễ */}
-              <div className="border-t border-sand-border/80 pt-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-sage uppercase">
-                    <Sparkles className="h-3.5 w-3.5 text-crimson" />
-                    Chủ đề Ngày lễ
-                  </p>
-                  <span className="text-[10px] font-bold text-sage">5 chủ đề</span>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {holidayThemes.map((opt) => {
-                    const active = theme === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setTheme(opt.id)}
-                        aria-pressed={active}
-                        className={`flex h-9 cursor-pointer items-center justify-between gap-1.5 rounded-xl border px-2.5 text-left text-xs font-extrabold transition focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:outline-none ${
-                          active
-                            ? 'border-forest bg-pop-mint/60 text-forest'
-                            : 'border-sand-border bg-cream/70 text-forest hover:border-forest/50'
-                        }`}
-                      >
-                        <span className="flex min-w-0 items-center gap-1.5">
-                          <span aria-hidden="true" className="shrink-0">
-                            {opt.emoji}
-                          </span>
-                          <span className="truncate">{opt.shortLabel}</span>
-                        </span>
-                        {active && <Check className="h-3.5 w-3.5 shrink-0 text-forest" />}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Công tắc Bật/Tắt Hiệu ứng Lễ hội — luôn khả dụng cả khi tự bật theo ngày lễ thực tế */}
-                <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-sand-border bg-cream/70 px-3 py-2">
-                  <div className="min-w-0">
-                    <p className="text-xs font-extrabold text-forest">Hiệu ứng lễ hội</p>
-                    <p className="text-[10px] font-semibold text-sage">
-                      {holidayFxEnabled ? 'Đang bật nền & hạt rơi nhẹ' : 'Đã tắt chuyển động nền'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={holidayFxEnabled}
-                    aria-label="Bật hoặc tắt hiệu ứng lễ hội"
-                    onClick={toggleHolidayFx}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:outline-none ${
-                      holidayFxEnabled
-                        ? 'border-forest bg-forest'
-                        : 'border-sand-border bg-sand-border/70'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 rounded-full bg-[#FFFFFF] shadow-xs transition-transform ${
-                        holidayFxEnabled ? 'translate-x-5.5' : 'translate-x-1'
+        {open && (
+          <div className="absolute right-0 z-50 mt-2 w-72 space-y-3 rounded-2xl border border-sand-border bg-white p-3.5 shadow-xl">
+            <div>
+              <p className="mb-1.5 text-[11px] font-extrabold tracking-wide text-sage uppercase">
+                Chế độ hiển thị
+              </p>
+              <div className="grid grid-cols-3 gap-1 rounded-full bg-cream p-1">
+                {COLOR_MODES.map(({ id, label, Icon }) => {
+                  const active = colorMode === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setColorMode(id)}
+                      className={`inline-flex items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-extrabold transition ${
+                        active ? 'bg-forest text-white shadow-2xs' : 'text-forest hover:bg-white/60'
                       }`}
-                    />
-                  </button>
-                </div>
+                    >
+                      <Icon className="h-3 w-3" />
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-[11px] font-extrabold tracking-wide text-sage uppercase">
+                Nền Olipop
+              </p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {classicThemes.map((opt) => {
+                  const active = theme === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setTheme(opt.id)}
+                      className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs font-extrabold transition ${
+                        active
+                          ? 'border-forest bg-pop-mint/60 text-forest'
+                          : 'border-sand-border bg-cream text-forest hover:border-forest/50'
+                      }`}
+                    >
+                      <span
+                        className="h-4 w-4 shrink-0 rounded-full border border-forest/20"
+                        style={{
+                          background: `linear-gradient(135deg, ${opt.heroHex} 0 55%, ${opt.accentHex} 55% 100%)`,
+                        }}
+                      />
+                      <span className="truncate">{opt.shortLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 inline-flex items-center gap-1 text-[11px] font-extrabold tracking-wide text-sage uppercase">
+                <Sparkles className="h-3 w-3 text-crimson" /> Nền Ngày lễ
+              </p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {holidayThemes.map((opt) => {
+                  const active = theme === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setTheme(opt.id)}
+                      className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-left text-xs font-extrabold transition ${
+                        active
+                          ? 'border-forest bg-pop-mint/60 text-forest'
+                          : 'border-sand-border bg-cream text-forest hover:border-forest/50'
+                      }`}
+                    >
+                      <span aria-hidden="true">{opt.emoji}</span>
+                      <span className="truncate">{opt.shortLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -233,7 +162,7 @@ export function ThemeSwitcher({
                 key={id}
                 type="button"
                 onClick={() => setColorMode(id)}
-                className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold transition focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold transition ${
                   active
                     ? 'border-lime-pop bg-lime-pop text-[#14433D]'
                     : 'border-white/25 bg-white/10 text-white hover:bg-white/20'
@@ -253,7 +182,7 @@ export function ThemeSwitcher({
                 type="button"
                 onClick={() => setTheme(opt.id)}
                 title={opt.label}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition ${
                   active
                     ? 'border-white bg-[#FFFFFF] text-[#14433D] shadow-sm'
                     : 'border-white/25 bg-white/10 text-white/95 hover:bg-white/20'
@@ -303,7 +232,7 @@ export function ThemeSwitcher({
               title={`Đổi nền: ${opt.label}`}
               aria-label={`Đổi nền ${opt.label}`}
               aria-pressed={active}
-              className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-forest/60 focus-visible:outline-none"
+              className="relative flex h-8 w-8 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
             >
               <span
                 className="relative flex h-6 w-6 items-center justify-center rounded-full border-2 text-[10px] shadow-xs"
