@@ -1,14 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertCircle,
   AlertTriangle,
+  ArrowLeft,
+  ArrowLeftRight,
   ArrowRight,
   ArrowUpDown,
+  Ban,
   Check,
+  CheckCircle2,
+  ChefHat,
   Clock,
+  CupSoda,
   HeartPulse,
   ListPlus,
   MapPin,
+  PartyPopper,
+  PenLine,
   Plus,
   RefreshCw,
   RotateCw,
@@ -16,8 +25,11 @@ import {
   ShieldCheck,
   Shuffle,
   Sparkles,
+  Star,
+  Store,
   Trash2,
   Utensils,
+  UtensilsCrossed,
   Wallet,
   X,
 } from 'lucide-react';
@@ -27,7 +39,10 @@ import {
   type DishCardDto,
   type RandomSpinResponse,
 } from '../api/client';
-import { RandomWheelSvg, type RandomWheelSliceItem } from '../components/RandomWheelSvg';
+import {
+  RandomWheelSvg,
+  type RandomWheelSliceItem,
+} from '../components/RandomWheelSvg';
 import { useCurrency } from '../context/CurrencyContext';
 import { useHealthProfile } from '../context/HealthProfileContext';
 import type { CurrencyCode, ItemType } from '../types/culinova';
@@ -45,16 +60,30 @@ const BUDGET_PRESETS_VND: Record<ItemType, readonly number[]> = {
   DRINK: [25000, 35000, 50000, 70000],
 };
 
-const SLICE_DOT_COLORS = [
-  '#E9D5FF',
-  '#FFD6A5',
+const SLICE_DOT_COLORS: readonly string[] = [
+  '#E50046',
   '#FDE68A',
-  '#FFE0C2',
-  '#BBF7D0',
+  '#007B66',
+  '#FFD6A5',
+  '#4E0720',
+  '#A6EC62',
+  '#14433D',
+  '#E9D5FF',
+  '#15803D',
   '#FECDD3',
-  '#FEF08A',
-  '#DCFCE7',
 ];
+
+const FRIENDLY_SERVER_ERROR =
+  'Không thể kết nối tới máy chủ thực đơn lúc này. Nếu máy chủ đang khởi động lại, vui lòng đợi vài giây rồi thử lại.';
+
+function formatFriendlyApiError(err: unknown): string {
+  const apiErr = toApiError(err);
+  const raw = apiErr.message || '';
+  if (apiErr.status === 0 || /8090|mvnw|localhost|network|kết nối/i.test(raw)) {
+    return FRIENDLY_SERVER_ERROR;
+  }
+  return raw;
+}
 
 interface ConfettiPiece {
   id: number;
@@ -121,7 +150,7 @@ function HealthBadge({ dish, detailed = false }: { dish: DishCardDto; detailed?:
     return (
       <div className="rounded-2xl border border-health-warn-border bg-health-warn-bg px-3 py-2 text-xs font-bold text-health-warn">
         <div className="flex items-start gap-2">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.2} />
           <div className="space-y-1">
             <p className="font-extrabold">Cảnh báo mềm bệnh lý{names ? `: ${names}` : ''}</p>
             {detailed &&
@@ -139,7 +168,7 @@ function HealthBadge({ dish, detailed = false }: { dish: DishCardDto; detailed?:
 
   return (
     <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-health-safe-border bg-health-safe-bg px-3 py-1 text-xs font-extrabold text-health-safe">
-      <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+      <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
       <span>An toàn với hồ sơ sức khỏe</span>
     </div>
   );
@@ -293,7 +322,7 @@ export function RandomWheelPage() {
           setAllSafeDishes([]);
           setWheelItems([]);
           setDefaultRepIds([]);
-          setCandidatesError(toApiError(err).message);
+          setCandidatesError(formatFriendlyApiError(err));
         })
         .finally(() => {
           if (!cancelled && mountedRef.current && reqId === candidateReqIdRef.current) {
@@ -681,7 +710,7 @@ export function RandomWheelPage() {
     } catch (err) {
       if (!mountedRef.current || reqId !== spinReqIdRef.current) return;
       setSpinning(false);
-      setSpinError(toApiError(err).message);
+      setSpinError(formatFriendlyApiError(err));
     }
   }, [
     allSafeDishes,
@@ -709,10 +738,10 @@ export function RandomWheelPage() {
   const presets = BUDGET_PRESETS_VND[itemType];
 
   const pillClass = (active: boolean) =>
-    `inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-extrabold transition ${
+    `inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-extrabold transition-[background-color,color,border-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
       active
         ? 'bg-forest text-white shadow-xs'
-        : 'border border-sand-border bg-cream text-forest hover:bg-pop-mint'
+        : 'border border-sand-border bg-cream text-forest hover:border-forest/40 hover:bg-pop-mint'
     } ${spinning ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`;
 
   return (
@@ -741,7 +770,7 @@ export function RandomWheelPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-lime-pop px-3.5 py-1 text-xs font-extrabold text-forest">
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles className="h-3.5 w-3.5" strokeWidth={2.2} />
             Vòng quay Random Thông minh
           </span>
           <h1 className="font-display text-3xl font-black tracking-tight text-forest md:text-4xl">
@@ -765,11 +794,12 @@ export function RandomWheelPage() {
                 setCustomWinner(null);
                 setSpinError('');
               }}
-              className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${
-                sourceMode === 'CATALOG' ? 'bg-forest text-white' : 'text-forest hover:bg-cream'
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold transition disabled:cursor-not-allowed ${
+                sourceMode === 'CATALOG' ? 'bg-forest text-white shadow-2xs' : 'text-forest hover:bg-cream'
               }`}
             >
-              🍽️ Món Culinova ({allSafeDishes.length})
+              <UtensilsCrossed className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+              Món Culinova ({allSafeDishes.length})
             </button>
             <button
               type="button"
@@ -781,19 +811,20 @@ export function RandomWheelPage() {
                 setResult(null);
                 setSpinError('');
               }}
-              className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${
-                sourceMode === 'CUSTOM' ? 'bg-forest text-white' : 'text-forest hover:bg-cream'
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold transition disabled:cursor-not-allowed ${
+                sourceMode === 'CUSTOM' ? 'bg-forest text-white shadow-2xs' : 'text-forest hover:bg-cream'
               }`}
             >
-              ✍️ Thêm đồ ăn tự do ({customEntries.length})
+              <PenLine className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+              Thêm đồ ăn tự do ({customEntries.length})
             </button>
           </div>
 
           <Link
             to="/health-profile"
-            className="inline-flex items-center gap-1.5 rounded-full border border-sand-border bg-white px-4 py-2 text-xs font-extrabold text-forest transition hover:border-forest"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-sand-border bg-white px-4 text-xs font-extrabold text-forest transition hover:border-forest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
           >
-            <HeartPulse className="h-4 w-4 text-crimson" />
+            <HeartPulse className="h-4 w-4 text-crimson" strokeWidth={2.2} />
             Hồ sơ ({allergyTagIds.length + conditionTagIds.length})
           </Link>
         </div>
@@ -801,26 +832,30 @@ export function RandomWheelPage() {
 
       {/* Thanh điều khiển Ngân sách & Phân loại (chỉ hiện ở chế độ Món Culinova) */}
       {sourceMode === 'CATALOG' && (
-        <div className="space-y-4 rounded-[28px] border border-sand-border bg-white p-5 shadow-xs">
+        <div className="surface-card space-y-4 p-5 md:p-6">
           <div className="grid gap-4 lg:grid-cols-[auto_auto_minmax(0,1fr)] lg:items-end">
             <div>
               <p className="text-[11px] font-extrabold tracking-wide text-sage uppercase">Loại thực đơn</p>
               <div className="mt-1.5 flex flex-wrap gap-2">
                 <button
                   type="button"
+                  aria-pressed={itemType === 'FOOD'}
                   disabled={spinning}
                   onClick={() => !spinning && setItemType('FOOD')}
                   className={pillClass(itemType === 'FOOD')}
                 >
-                  🍽️ Món ăn
+                  <UtensilsCrossed className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                  Món ăn
                 </button>
                 <button
                   type="button"
+                  aria-pressed={itemType === 'DRINK'}
                   disabled={spinning}
                   onClick={() => !spinning && setItemType('DRINK')}
                   className={pillClass(itemType === 'DRINK')}
                 >
-                  🧋 Đồ uống
+                  <CupSoda className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                  Đồ uống
                 </button>
               </div>
             </div>
@@ -830,6 +865,7 @@ export function RandomWheelPage() {
               <div className="mt-1.5 flex flex-wrap gap-2">
                 <button
                   type="button"
+                  aria-pressed={mode === 'COOK'}
                   disabled={spinning}
                   onClick={() => {
                     if (!spinning) {
@@ -839,10 +875,12 @@ export function RandomWheelPage() {
                   }}
                   className={pillClass(mode === 'COOK')}
                 >
-                  🏠 Tự làm
+                  <ChefHat className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                  Tự làm
                 </button>
                 <button
                   type="button"
+                  aria-pressed={mode === 'EAT_OUT'}
                   disabled={spinning}
                   onClick={() => {
                     if (!spinning) {
@@ -852,7 +890,8 @@ export function RandomWheelPage() {
                   }}
                   className={pillClass(mode === 'EAT_OUT')}
                 >
-                  🛵 Ăn/Uống ngoài
+                  <Store className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                  Ăn/Uống ngoài
                 </button>
               </div>
             </div>
@@ -863,11 +902,11 @@ export function RandomWheelPage() {
                   htmlFor="random-wheel-budget"
                   className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-sage uppercase"
                 >
-                  <Wallet className="h-3.5 w-3.5 text-forest" />
+                  <Wallet className="h-3.5 w-3.5 text-forest" strokeWidth={2.2} />
                   Ngân sách mong muốn ({currency})
                 </label>
                 {parsedBudgetVnd !== null && currency !== 'VND' && (
-                  <span className="text-[11px] font-bold text-sage">
+                  <span className="text-[11px] font-bold text-sage tabular-nums">
                     ≈ {new Intl.NumberFormat('vi-VN').format(parsedBudgetVnd)} ₫
                   </span>
                 )}
@@ -891,9 +930,9 @@ export function RandomWheelPage() {
                       type="button"
                       onClick={() => setBudgetInput('')}
                       aria-label="Xóa ngân sách"
-                      className="absolute top-1/2 right-2.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-sage hover:text-forest"
+                      className="absolute top-1/2 right-2.5 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-sage hover:text-forest"
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <X className="h-3.5 w-3.5" strokeWidth={2.2} />
                     </button>
                   )}
                 </div>
@@ -906,12 +945,13 @@ export function RandomWheelPage() {
                       <button
                         key={presetVnd}
                         type="button"
+                        aria-pressed={active}
                         disabled={spinning}
                         onClick={() => setBudgetInput(presetStr)}
-                        className={`rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
+                        className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-extrabold tabular-nums transition disabled:cursor-not-allowed disabled:opacity-60 ${
                           active
-                            ? 'bg-lime-pop text-forest ring-2 ring-forest'
-                            : 'border border-sand-border bg-white text-forest hover:bg-pop-butter'
+                            ? 'border-2 border-forest bg-lime-pop text-forest shadow-2xs'
+                            : 'border border-sand-border bg-white text-forest hover:border-forest/40 hover:bg-pop-butter'
                         }`}
                       >
                         {formatPresetChipLabel(presetVnd, currency, formatVnd)}
@@ -921,25 +961,36 @@ export function RandomWheelPage() {
                 </div>
               </div>
               {currency !== 'VND' && (
-                <p className="mt-1.5 text-xs font-semibold text-health-warn">💱 {pppDisclaimer}.</p>
+                <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-health-warn">
+                  <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                  {pppDisclaimer}.
+                </p>
               )}
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-sand-border pt-3 text-xs">
             {activeAllergies.map((tag) => (
-              <span key={tag.id} className="rounded-full border border-health-danger-border bg-health-danger-bg px-2.5 py-1 font-extrabold text-health-danger">
-                ⛔ Đã lọc dị ứng: {tag.name}
+              <span
+                key={tag.id}
+                className="inline-flex items-center gap-1.5 rounded-full border border-health-danger-border bg-health-danger-bg px-2.5 py-1 font-extrabold text-health-danger"
+              >
+                <Ban className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                Đã lọc dị ứng: {tag.name}
               </span>
             ))}
             {activeConditions.map((tag) => (
-              <span key={tag.id} className="rounded-full border border-health-warn-border bg-health-warn-bg px-2.5 py-1 font-extrabold text-health-warn">
-                ⚠️ Cảnh báo bệnh lý: {tag.name}
+              <span
+                key={tag.id}
+                className="inline-flex items-center gap-1.5 rounded-full border border-health-warn-border bg-health-warn-bg px-2.5 py-1 font-extrabold text-health-warn"
+              >
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                Cảnh báo bệnh lý: {tag.name}
               </span>
             ))}
             {activeAllergies.length === 0 && activeConditions.length === 0 && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-health-safe-border bg-health-safe-bg px-3 py-1 font-bold text-health-safe">
-                <ShieldCheck className="h-3.5 w-3.5" />
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
                 An toàn tuyệt đối cho mọi khẩu vị
               </span>
             )}
@@ -948,15 +999,31 @@ export function RandomWheelPage() {
       )}
 
       {(candidatesError || spinError) && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-health-danger-border bg-health-danger-bg px-5 py-4 text-sm font-bold text-health-danger">
-          <span>{candidatesError || spinError}</span>
-          {candidatesError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-health-danger-border bg-health-danger-bg px-5 py-4 text-sm font-bold text-health-danger"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={2.2} />
+            <span>{candidatesError || spinError}</span>
+          </div>
+          {candidatesError ? (
             <button
               type="button"
               onClick={triggerReload}
-              className="inline-flex items-center gap-1.5 rounded-full bg-health-danger px-4 py-1.5 text-xs font-extrabold text-white"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-health-danger px-4 text-xs font-extrabold text-white transition hover:opacity-90"
             >
-              <RefreshCw className="h-3.5 w-3.5" /> Thử lại
+              <RefreshCw className="h-3.5 w-3.5" strokeWidth={2.2} />
+              Thử tải lại
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSpinError('')}
+              aria-label="Đóng thông báo lỗi"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-health-danger transition hover:bg-health-danger/10"
+            >
+              <X className="h-4 w-4" strokeWidth={2.2} />
             </button>
           )}
         </div>
@@ -965,10 +1032,10 @@ export function RandomWheelPage() {
       {/* Bố cục chính 2 cột: Trái Bánh xe • Phải Danh sách món / Tự do / Kết quả */}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,0.96fr)]">
         {/* CỘT TRÁI: Vòng quay SVG */}
-        <div className="relative overflow-hidden rounded-[28px] border border-sand-border bg-white p-6 shadow-xs md:p-8">
+        <div className="surface-card relative overflow-hidden p-6 md:p-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 rounded-full bg-cream px-3.5 py-1 text-xs font-extrabold text-forest">
-              <Utensils className="h-3.5 w-3.5 text-crimson" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-sand-border bg-cream px-3.5 py-1 text-xs font-extrabold text-forest">
+              <Utensils className="h-3.5 w-3.5 text-crimson" strokeWidth={2.2} />
               {sourceMode === 'CUSTOM'
                 ? `${customEntries.length} món tự do trên bánh xe`
                 : loadingCandidates
@@ -981,17 +1048,21 @@ export function RandomWheelPage() {
                 type="button"
                 disabled={spinning}
                 onClick={shuffleWheelDishes}
-                className="inline-flex items-center gap-1.5 rounded-full border border-sand-border bg-white px-3 py-1 text-xs font-extrabold text-forest hover:border-forest"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-sand-border bg-white px-3 py-1 text-xs font-extrabold text-forest transition hover:border-forest disabled:cursor-not-allowed disabled:opacity-55"
               >
-                <Shuffle className="h-3.5 w-3.5" /> Xáo trộn
+                <Shuffle className="h-3.5 w-3.5" strokeWidth={2.2} />
+                Xáo trộn
               </button>
             )}
           </div>
 
           {sourceMode === 'CATALOG' && loadingCandidates ? (
-            <div className="flex flex-col items-center justify-center py-8" aria-busy="true">
-              <div className="h-72 w-72 animate-pulse rounded-full border-8 border-sand-border bg-cream sm:h-80 sm:w-80" />
-              <div className="mt-6 h-12 w-56 animate-pulse rounded-full bg-sand-border/70" />
+            <div className="flex flex-col items-center justify-center py-4" aria-busy="true" aria-label="Đang tải vòng quay">
+              <div className="relative flex w-full max-w-[400px] items-center justify-center aspect-[400/420]">
+                <div className="skeleton-shimmer h-[88%] w-[88%] rounded-full border-8 border-sand-border" />
+              </div>
+              <div className="skeleton-shimmer mt-6 h-14 w-full max-w-xs rounded-full" />
+              <div className="skeleton-shimmer mt-2.5 h-3.5 w-52 rounded-full" />
             </div>
           ) : (
             <div className="flex flex-col items-center">
@@ -1011,9 +1082,9 @@ export function RandomWheelPage() {
                   type="button"
                   disabled={!canSpin}
                   onClick={() => void handleSpin()}
-                  className="inline-flex w-full max-w-xs items-center justify-center gap-2.5 rounded-full bg-crimson px-7 py-4 text-base font-black tracking-wide text-white shadow-[0_4px_0_#4E0720] transition-transform duration-150 hover:bg-crimson-deep active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none"
+                  className="inline-flex w-full max-w-xs cursor-pointer items-center justify-center gap-2.5 rounded-full bg-crimson px-7 py-4 text-base font-black tracking-wide text-white shadow-[0_10px_24px_-6px_rgba(229,0,70,0.44)] transition-[transform,background-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:bg-crimson-deep hover:shadow-[0_14px_28px_-6px_rgba(229,0,70,0.54)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none disabled:hover:translate-y-0 motion-reduce:transform-none"
                 >
-                  <RotateCw className={`h-5 w-5 ${spinning ? 'animate-spin' : ''}`} />
+                  <RotateCw className={`h-5 w-5 ${spinning ? 'animate-spin' : ''}`} strokeWidth={2.4} />
                   {spinning ? 'ĐANG QUAY...' : 'QUAY NGẪU NHIÊN!'}
                 </button>
                 <p className="text-center text-xs font-semibold text-sage">
@@ -1055,16 +1126,20 @@ export function RandomWheelPage() {
           )}
 
           {spinning ? (
-            <div className="rounded-[28px] border-2 border-forest bg-cream p-6 md:p-7">
+            <div className="surface-card border-2 border-forest bg-cream p-6 md:p-7">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-lime-pop px-3.5 py-1 text-xs font-extrabold text-forest">
-                <Sparkles className="h-3.5 w-3.5" /> Bánh xe đang xoay…
+                <Sparkles className="h-3.5 w-3.5" strokeWidth={2.2} />
+                Bánh xe đang xoay…
               </span>
-              <h2 className="font-display mt-3 text-2xl font-black text-forest">
+              <h2 className="heading-ui mt-3 text-2xl text-forest">
                 Đang chốt món chân ái cho bạn!
               </h2>
               <div className="mt-5 grid grid-cols-2 gap-2.5">
                 {activeSliceItems.slice(0, 8).map((item, idx) => (
-                  <div key={`${item.id}-${idx}`} className="flex items-center gap-2 rounded-2xl border border-sand-border bg-white/80 px-3 py-2 text-xs font-bold text-forest">
+                  <div
+                    key={`${item.id}-${idx}`}
+                    className="flex items-center gap-2 rounded-2xl border border-sand-border bg-white/85 px-3 py-2 text-xs font-bold text-forest"
+                  >
                     <span
                       className="h-3 w-3 shrink-0 rounded-full border border-forest/20"
                       style={{ backgroundColor: SLICE_DOT_COLORS[idx % SLICE_DOT_COLORS.length] }}
@@ -1076,20 +1151,22 @@ export function RandomWheelPage() {
             </div>
           ) : customWinner ? (
             /* KẾT QUẢ QUAY MÓN TỰ DO / MÓN NGOÀI CSDL */
-            <div className="space-y-5 rounded-[28px] border-2 border-health-safe bg-white p-6 shadow-xs md:p-7">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-health-safe-bg px-3.5 py-1 text-xs font-black text-health-safe">
-                  🎉 {sourceMode === 'CUSTOM' ? 'KẾT QUẢ VÒNG QUAY TỰ DO' : 'TRÚNG MÓN TỰ THÊM (NGOÀI CSDL)'}
+            <div className="surface-card space-y-5 border-2 border-health-safe-border p-6 md:p-7">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-health-safe-border bg-health-safe-bg px-3.5 py-1 text-xs font-black text-health-safe">
+                  <PartyPopper className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                  {sourceMode === 'CUSTOM' ? 'KẾT QUẢ VÒNG QUAY TỰ DO' : 'TRÚNG MÓN TỰ THÊM (NGOÀI CSDL)'}
                 </span>
                 <button
                   type="button"
                   onClick={() => setCustomWinner(null)}
-                  className="text-xs font-extrabold text-sage hover:text-forest"
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-extrabold text-sage transition hover:text-forest"
                 >
-                  ← Quay lại danh sách
+                  <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.2} />
+                  Quay lại danh sách
                 </button>
               </div>
-              <h2 className="font-display text-3xl font-black text-forest md:text-4xl">
+              <h2 className="heading-ui text-3xl text-forest md:text-4xl">
                 {customWinner}
               </h2>
               <p className="text-sm text-sage">
@@ -1099,9 +1176,10 @@ export function RandomWheelPage() {
                 <button
                   type="button"
                   onClick={() => void handleSpin()}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-forest px-5 py-3 text-sm font-extrabold text-white hover:bg-forest-deep"
+                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-forest px-5 py-3 text-sm font-extrabold text-white transition hover:bg-forest-deep"
                 >
-                  <RotateCw className="h-4 w-4" /> Quay lại lần nữa
+                  <RotateCw className="h-4 w-4" strokeWidth={2.2} />
+                  Quay lại lần nữa
                 </button>
                 <button
                   type="button"
@@ -1110,34 +1188,61 @@ export function RandomWheelPage() {
                       ? removeCustomEntryByName(customWinner)
                       : removeExtraDish(customWinner)
                   }
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-crimson px-4 py-3 text-xs font-extrabold text-crimson hover:bg-health-danger-bg"
+                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border-2 border-health-danger-border bg-health-danger-bg px-4 py-3 text-xs font-extrabold text-health-danger transition hover:opacity-90"
                 >
-                  <Trash2 className="h-4 w-4" /> Xóa khỏi vòng quay
+                  <Trash2 className="h-4 w-4" strokeWidth={2.2} />
+                  Xóa khỏi vòng quay
                 </button>
               </div>
             </div>
           ) : sourceMode === 'CUSTOM' ? (
-            /* BẢNG NHẬP ĐỒ ĂN TỰ DO KIỂU WHEEL OF NAMES (Ảnh 5) */
-            <div className="space-y-4 rounded-[28px] border border-sand-border bg-white p-5 shadow-xs md:p-6">
+            /* BẢNG NHẬP ĐỒ ĂN TỰ DO KIỂU WHEEL OF NAMES */
+            <div className="surface-card space-y-4 p-5 md:p-6">
               <div className="flex items-center justify-between border-b border-sand-border pb-3">
-                <div className="flex gap-2">
+                <div className="flex gap-2" role="tablist">
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={customPanelTab === 'ITEMS'}
                     onClick={() => setCustomPanelTab('ITEMS')}
-                    className={`rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
-                      customPanelTab === 'ITEMS' ? 'bg-forest text-white' : 'bg-cream text-forest'
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
+                      customPanelTab === 'ITEMS'
+                        ? 'bg-forest text-white'
+                        : 'border border-sand-border bg-cream text-forest hover:border-forest/40'
                     }`}
                   >
-                    Mục <span className="ml-1 rounded-full bg-black/15 px-1.5">{customEntries.length}</span>
+                    Mục
+                    <span
+                      className={`rounded-full px-1.5 py-0.2 text-[11px] tabular-nums ${
+                        customPanelTab === 'ITEMS'
+                          ? 'bg-white/20 text-white'
+                          : 'border border-sand-border bg-white text-forest'
+                      }`}
+                    >
+                      {customEntries.length}
+                    </span>
                   </button>
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={customPanelTab === 'RESULTS'}
                     onClick={() => setCustomPanelTab('RESULTS')}
-                    className={`rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
-                      customPanelTab === 'RESULTS' ? 'bg-forest text-white' : 'bg-cream text-forest'
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
+                      customPanelTab === 'RESULTS'
+                        ? 'bg-forest text-white'
+                        : 'border border-sand-border bg-cream text-forest hover:border-forest/40'
                     }`}
                   >
-                    Kết quả <span className="ml-1 rounded-full bg-black/15 px-1.5">{customHistory.length}</span>
+                    Kết quả
+                    <span
+                      className={`rounded-full px-1.5 py-0.2 text-[11px] tabular-nums ${
+                        customPanelTab === 'RESULTS'
+                          ? 'bg-white/20 text-white'
+                          : 'border border-sand-border bg-white text-forest'
+                      }`}
+                    >
+                      {customHistory.length}
+                    </span>
                   </button>
                 </div>
                 <span className="text-[11px] font-bold text-sage">Tối đa 36 mục</span>
@@ -1149,30 +1254,34 @@ export function RandomWheelPage() {
                     <button
                       type="button"
                       onClick={handleShuffleCustom}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-sand-border bg-cream px-3 py-1.5 text-xs font-extrabold text-forest hover:border-forest"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-sand-border bg-cream px-3 py-1.5 text-xs font-extrabold text-forest transition hover:border-forest"
                     >
-                      <Shuffle className="h-3.5 w-3.5" /> Xáo trộn
+                      <Shuffle className="h-3.5 w-3.5" strokeWidth={2.2} />
+                      Xáo trộn
                     </button>
                     <button
                       type="button"
                       onClick={handleSortCustom}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-sand-border bg-cream px-3 py-1.5 text-xs font-extrabold text-forest hover:border-forest"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-sand-border bg-cream px-3 py-1.5 text-xs font-extrabold text-forest transition hover:border-forest"
                     >
-                      <ArrowUpDown className="h-3.5 w-3.5" /> Sắp xếp A–Z
+                      <ArrowUpDown className="h-3.5 w-3.5" strokeWidth={2.2} />
+                      Sắp xếp A–Z
                     </button>
                     <button
                       type="button"
                       onClick={handleImportAllDishesToCustom}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-sand-border bg-cream px-3 py-1.5 text-xs font-extrabold text-forest hover:border-forest"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-sand-border bg-cream px-3 py-1.5 text-xs font-extrabold text-forest transition hover:border-forest"
                     >
-                      <ListPlus className="h-3.5 w-3.5" /> Lấy món có sẵn
+                      <ListPlus className="h-3.5 w-3.5" strokeWidth={2.2} />
+                      Lấy món có sẵn
                     </button>
                     <button
                       type="button"
                       onClick={() => setCustomText('')}
-                      className="ml-auto inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-crimson hover:bg-health-danger-bg"
+                      className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-health-danger transition hover:bg-health-danger-bg"
                     >
-                      <Trash2 className="h-3.5 w-3.5" /> Xóa hết
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={2.2} />
+                      Xóa hết
                     </button>
                   </div>
 
@@ -1194,9 +1303,10 @@ export function RandomWheelPage() {
                     <button
                       type="button"
                       onClick={handleQuickAddCustom}
-                      className="inline-flex items-center gap-1 rounded-full bg-forest px-4 py-2 text-xs font-extrabold text-white hover:bg-forest-deep"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-forest px-4 py-2 text-xs font-extrabold text-white transition hover:bg-forest-deep"
                     >
-                      <Plus className="h-4 w-4" /> Thêm
+                      <Plus className="h-4 w-4" strokeWidth={2.2} />
+                      Thêm
                     </button>
                   </div>
 
@@ -1217,7 +1327,7 @@ export function RandomWheelPage() {
               ) : (
                 <div className="space-y-2">
                   {customHistory.length === 0 ? (
-                    <p className="rounded-2xl bg-cream p-6 text-center text-xs font-semibold text-sage">
+                    <p className="rounded-2xl border border-dashed border-sand-border bg-cream p-6 text-center text-xs font-semibold text-sage">
                       Chưa có kết quả nào. Hãy quay bánh xe để lưu lại lịch sử các món đã chọn!
                     </p>
                   ) : (
@@ -1226,18 +1336,21 @@ export function RandomWheelPage() {
                         <button
                           type="button"
                           onClick={() => setCustomHistory([])}
-                          className="text-xs font-extrabold text-crimson hover:underline"
+                          className="cursor-pointer text-xs font-extrabold text-health-danger hover:underline"
                         >
                           Xóa lịch sử
                         </button>
                       </div>
                       <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
                         {customHistory.map((h, i) => (
-                          <div key={h.id} className="flex items-center justify-between rounded-2xl border border-sand-border bg-cream px-3.5 py-2.5 text-sm">
+                          <div
+                            key={h.id}
+                            className="flex items-center justify-between rounded-2xl border border-sand-border bg-cream px-3.5 py-2.5 text-sm"
+                          >
                             <span className="font-extrabold text-forest">
                               #{customHistory.length - i}. {h.name}
                             </span>
-                            <span className="text-xs font-bold text-sage">{h.at}</span>
+                            <span className="text-xs font-bold text-sage tabular-nums">{h.at}</span>
                           </div>
                         ))}
                       </div>
@@ -1248,92 +1361,130 @@ export function RandomWheelPage() {
             </div>
           ) : result ? (
             result.overBudget ? (
-              <div className={`space-y-5 rounded-[28px] border-2 border-health-warn bg-health-warn-bg p-6 shadow-xs md:p-7 ${overBudgetShake ? 'culinova-overbudget-shake' : ''}`}>
+              <div
+                className={`surface-card space-y-5 border-2 border-health-warn-border bg-health-warn-bg p-6 md:p-7 ${overBudgetShake ? 'culinova-overbudget-shake' : ''}`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-health-warn px-3.5 py-1 text-xs font-black text-white">
-                    ⚠️ VƯỢT MỨC CHI TRẢ
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={2.3} />
+                    VƯỢT MỨC CHI TRẢ
                   </span>
-                  <span className="rounded-full border border-health-warn-border bg-white px-3 py-1 text-xs font-extrabold text-health-warn">
+                  <span className="rounded-full border border-health-warn-border bg-white px-3 py-1 text-xs font-extrabold text-health-warn tabular-nums">
                     Vượt ngân sách {formatVnd(result.overAmountVnd)}
                   </span>
                 </div>
 
                 <div className="rounded-2xl border border-health-warn-border bg-white p-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <p className="text-[11px] font-extrabold tracking-wide text-sage uppercase">
                       Món vừa chọn ({result.mode === 'EAT_OUT' ? 'Ăn ngoài' : 'Tự làm'})
                     </p>
-                    <button type="button" onClick={() => setResult(null)} className="text-xs font-extrabold text-sage hover:text-forest">
-                      ← Chọn lại món
+                    <button
+                      type="button"
+                      onClick={() => setResult(null)}
+                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-extrabold text-sage transition hover:text-forest"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.2} />
+                      Chọn lại món
                     </button>
                   </div>
-                  <h2 className="font-display mt-1 text-2xl font-black text-forest md:text-3xl">{result.winner.name}</h2>
+                  <h2 className="heading-ui mt-1.5 text-2xl text-forest md:text-3xl">{result.winner.name}</h2>
                   <div className="mt-2 flex flex-wrap items-center gap-3 text-xs font-semibold text-sage">
                     <span>{CUISINE_LABELS[result.winner.cuisineType] ?? result.winner.cuisineType}</span>
                     {result.winner.prepTimeMins != null && (
-                      <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {result.winner.prepTimeMins} phút</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" strokeWidth={2.2} />
+                        {result.winner.prepTimeMins} phút
+                      </span>
                     )}
                     <span>bởi {result.winner.authorName}</span>
                   </div>
                   <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-sand-border pt-3">
                     <div>
                       <p className="text-[11px] font-bold text-sage">Chi phí ước tính</p>
-                      <p className="text-xl font-black text-health-warn">{formatVnd(result.actualPriceVnd)}</p>
+                      <p className="text-xl font-black text-health-warn tabular-nums">
+                        {formatVnd(result.actualPriceVnd)}
+                      </p>
                     </div>
                     {result.budgetVnd != null && (
                       <div className="text-right">
                         <p className="text-[11px] font-bold text-sage">Ngân sách</p>
-                        <p className="text-sm font-extrabold text-forest">{formatVnd(result.budgetVnd)}</p>
+                        <p className="text-sm font-extrabold text-forest tabular-nums">
+                          {formatVnd(result.budgetVnd)}
+                        </p>
                       </div>
                     )}
                   </div>
-                  <div className="mt-3"><HealthBadge dish={result.winner} detailed /></div>
+                  <div className="mt-3">
+                    <HealthBadge dish={result.winner} detailed />
+                  </div>
                 </div>
 
                 {result.pivotToCook?.available && (
                   <div className="rounded-2xl border-2 border-forest bg-lime-pop/35 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-forest px-3 py-1 text-xs font-black text-lime-pop">
-                        ⭐ Gợi ý Bẻ lái thông minh
+                        <Sparkles className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                        Gợi ý Bẻ lái thông minh
                       </span>
                       {result.pivotToCook.fitsBudget && (
-                        <span className="rounded-full border border-health-safe-border bg-health-safe-bg px-2.5 py-0.5 text-[11px] font-extrabold text-health-safe">
-                          ✅ Vừa túi tiền khi tự làm!
+                        <span className="inline-flex items-center gap-1 rounded-full border border-health-safe-border bg-health-safe-bg px-2.5 py-0.5 text-[11px] font-extrabold text-health-safe">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                          Vừa túi tiền khi tự làm!
                         </span>
                       )}
                     </div>
-                    <p className="mt-2.5 text-sm leading-relaxed font-semibold text-forest">{result.pivotToCook.message}</p>
-                    <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-white/90 p-3">
+                    <p className="mt-2.5 text-sm leading-relaxed font-semibold text-forest">
+                      {result.pivotToCook.message}
+                    </p>
+                    <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl border border-sand-border bg-white/95 p-3">
                       <div>
                         <p className="text-[11px] font-bold text-sage">Giá tự nấu / tự pha</p>
-                        <p className="text-lg font-black text-forest">{formatVnd(result.pivotToCook.cookPriceVnd)}</p>
+                        <p className="text-lg font-black text-forest tabular-nums">
+                          {formatVnd(result.pivotToCook.cookPriceVnd)}
+                        </p>
                       </div>
                       <div>
                         <p className="text-[11px] font-bold text-sage">Tiết kiệm ngay</p>
-                        <p className="text-lg font-black text-health-safe">{formatVnd(result.pivotToCook.savingsVnd)}</p>
+                        <p className="text-lg font-black text-health-safe tabular-nums">
+                          {formatVnd(result.pivotToCook.savingsVnd)}
+                        </p>
                       </div>
                     </div>
-                    <Link to={`/dishes/${result.winner.id}`} className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-forest px-5 py-3 text-sm font-extrabold text-white">
-                      Xem công thức tự làm →
+                    <Link
+                      to={`/dishes/${result.winner.id}`}
+                      className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-forest px-5 py-3 text-sm font-extrabold text-white transition hover:bg-forest-deep"
+                    >
+                      Xem công thức tự làm
+                      <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
                     </Link>
                   </div>
                 )}
 
                 {result.alternatives.length > 0 && (
                   <div className="space-y-2.5">
-                    <h3 className="text-xs font-black tracking-wide text-forest uppercase">
-                      ✨ {result.alternatives.length} lựa chọn thay thế vừa túi tiền
+                    <h3 className="heading-ui inline-flex items-center gap-1.5 text-xs tracking-wide text-forest uppercase">
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-badge-teal" strokeWidth={2.2} />
+                      {result.alternatives.length} lựa chọn thay thế vừa túi tiền
                     </h3>
                     <div className="space-y-2">
                       {result.alternatives.map((alt) => (
-                        <Link key={alt.id} to={`/dishes/${alt.id}`} className="flex items-center justify-between gap-3 rounded-2xl border border-sand-border bg-white p-3.5 hover:border-forest">
+                        <Link
+                          key={alt.id}
+                          to={`/dishes/${alt.id}`}
+                          className="flex items-center justify-between gap-3 rounded-2xl border border-sand-border bg-white p-3.5 transition hover:border-forest"
+                        >
                           <div className="min-w-0 space-y-1">
-                            <p className="font-display truncate text-base font-black text-forest">{alt.name}</p>
+                            <p className="heading-ui truncate text-base text-forest">{alt.name}</p>
                             <HealthBadge dish={alt} />
                           </div>
                           <div className="shrink-0 text-right">
-                            <p className="text-sm font-black text-forest">{formatVnd(getDishPriceForMode(alt, result.mode))}</p>
-                            <span className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-badge-teal">Xem ngay <ArrowRight className="h-3 w-3" /></span>
+                            <p className="text-sm font-black text-forest tabular-nums">
+                              {formatVnd(getDishPriceForMode(alt, result.mode))}
+                            </p>
+                            <span className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-badge-teal">
+                              Xem ngay <ArrowRight className="h-3 w-3" strokeWidth={2.2} />
+                            </span>
                           </div>
                         </Link>
                       ))}
@@ -1342,37 +1493,52 @@ export function RandomWheelPage() {
                 )}
 
                 <div className="flex flex-wrap gap-2.5">
-                  <button type="button" onClick={() => void handleSpin()} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border-2 border-forest bg-white px-4 py-2.5 text-sm font-extrabold text-forest">
-                    <RotateCw className="h-4 w-4" /> Quay lại lần nữa
+                  <button
+                    type="button"
+                    onClick={() => void handleSpin()}
+                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border-2 border-forest bg-white px-4 py-2.5 text-sm font-extrabold text-forest transition hover:bg-cream"
+                  >
+                    <RotateCw className="h-4 w-4" strokeWidth={2.2} />
+                    Quay lại lần nữa
                   </button>
                   {result.mode === 'EAT_OUT' && (
                     <a
                       href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(result.winner.name + ' gần đây')}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 rounded-full border border-health-warn-border bg-white px-4 py-2.5 text-xs font-extrabold text-forest"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full border border-health-warn-border bg-white px-4 py-2.5 text-xs font-extrabold text-forest transition hover:border-forest"
                     >
-                      <MapPin className="h-4 w-4 text-crimson" /> Tìm trên Maps
+                      <MapPin className="h-4 w-4 text-crimson" strokeWidth={2.2} />
+                      Tìm trên Maps
                     </a>
                   )}
                 </div>
               </div>
             ) : (
-              <div className="space-y-5 rounded-[28px] border-2 border-health-safe bg-white p-6 shadow-xs md:p-7">
+              <div className="surface-card space-y-5 border-2 border-health-safe-border p-6 md:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-health-safe-bg px-3.5 py-1 text-xs font-black text-health-safe">
-                    🎉 KHỚP NGÂN SÁCH!
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-health-safe-border bg-health-safe-bg px-3.5 py-1 text-xs font-black text-health-safe">
+                    <PartyPopper className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                    KHỚP NGÂN SÁCH!
                   </span>
-                  <button type="button" onClick={() => setResult(null)} className="text-xs font-extrabold text-sage hover:text-forest">
-                    ← Chọn lại món
+                  <button
+                    type="button"
+                    onClick={() => setResult(null)}
+                    className="inline-flex cursor-pointer items-center gap-1 text-xs font-extrabold text-sage transition hover:text-forest"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    Chọn lại món
                   </button>
                 </div>
                 <div>
-                  <h2 className="font-display text-3xl leading-tight font-black text-forest">{result.winner.name}</h2>
+                  <h2 className="heading-ui text-3xl leading-tight text-forest">{result.winner.name}</h2>
                   <div className="mt-2 flex flex-wrap items-center gap-3 text-xs font-semibold text-sage">
                     <span>{CUISINE_LABELS[result.winner.cuisineType] ?? result.winner.cuisineType}</span>
                     {result.winner.prepTimeMins != null && (
-                      <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {result.winner.prepTimeMins} phút</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" strokeWidth={2.2} />
+                        {result.winner.prepTimeMins} phút
+                      </span>
                     )}
                     <span>bởi {result.winner.authorName}</span>
                   </div>
@@ -1381,57 +1547,76 @@ export function RandomWheelPage() {
                 <div className="rounded-2xl border border-sand-border bg-cream p-4">
                   <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                      <p className="text-xs font-bold text-sage">Chi phí dự kiến ({result.mode === 'EAT_OUT' ? 'Ăn / Uống ngoài' : 'Tự nấu / Tự pha'})</p>
-                      <p className="mt-0.5 text-2xl font-black text-forest">{formatVnd(result.actualPriceVnd)}</p>
+                      <p className="text-xs font-bold text-sage">
+                        Chi phí dự kiến ({result.mode === 'EAT_OUT' ? 'Ăn / Uống ngoài' : 'Tự nấu / Tự pha'})
+                      </p>
+                      <p className="mt-0.5 text-2xl font-black text-forest tabular-nums">
+                        {formatVnd(result.actualPriceVnd)}
+                      </p>
                     </div>
                     {result.budgetVnd != null && (
-                      <span className="rounded-full bg-health-safe-bg px-3 py-1 text-xs font-extrabold text-health-safe">
+                      <span className="rounded-full border border-health-safe-border bg-health-safe-bg px-3 py-1 text-xs font-extrabold text-health-safe tabular-nums">
                         Trong mức {formatVnd(result.budgetVnd)}
                       </span>
                     )}
                   </div>
                 </div>
                 <div className="space-y-2.5">
-                  <Link to={`/dishes/${result.winner.id}`} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-forest px-6 py-3.5 text-sm font-extrabold text-white">
-                    Xem công thức &amp; Shopping List <ArrowRight className="h-4 w-4" />
+                  <Link
+                    to={`/dishes/${result.winner.id}`}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-forest px-6 py-3.5 text-sm font-extrabold text-white transition hover:bg-forest-deep"
+                  >
+                    Xem công thức &amp; Shopping List
+                    <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
                   </Link>
                   {result.mode === 'EAT_OUT' && (
                     <a
                       href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(result.winner.name + ' gần đây')}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-forest bg-lime-pop px-6 py-3 text-sm font-extrabold text-forest"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-forest bg-lime-pop px-6 py-3 text-sm font-extrabold text-forest transition hover:bg-lime-deep"
                     >
-                      <MapPin className="h-4 w-4" /> Mở Google Maps tìm quán gần nhất
+                      <MapPin className="h-4 w-4" strokeWidth={2.2} />
+                      Mở Google Maps tìm quán gần nhất
                     </a>
                   )}
-                  <button type="button" onClick={() => void handleSpin()} className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-sand-border bg-cream px-5 py-2.5 text-sm font-extrabold text-forest">
-                    <RotateCw className="h-4 w-4" /> Quay thêm món khác
+                  <button
+                    type="button"
+                    onClick={() => void handleSpin()}
+                    className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-sand-border bg-cream px-5 py-2.5 text-sm font-extrabold text-forest transition hover:border-forest"
+                  >
+                    <RotateCw className="h-4 w-4" strokeWidth={2.2} />
+                    Quay thêm món khác
                   </button>
                 </div>
               </div>
             )
           ) : (
             /* TRƯỚC KHI QUAY: Hiển thị TẤT CẢ món ăn hiện có để người dùng tự do chọn lên bánh xe */
-            <div className="space-y-4 rounded-[28px] border border-sand-border bg-white p-5 shadow-xs md:p-6">
+            <div className="surface-card space-y-4 p-5 md:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-xl font-black text-forest">
+                  <h2 className="heading-ui text-xl text-forest">
                     Tất cả món hiện có ({allSafeDishes.length})
                   </h2>
                   <p className="text-xs text-sage">
                     Tick chọn món hoặc thêm nhanh món bất kỳ ngoài dữ liệu ({combinedCatalogItems.length} món trên bánh xe).
                   </p>
                 </div>
-                <span className="rounded-full bg-health-safe-bg px-2.5 py-1 text-[11px] font-extrabold text-health-safe">
+                <span className="inline-flex items-center gap-1 rounded-full border border-health-safe-border bg-health-safe-bg px-2.5 py-1 text-[11px] font-extrabold text-health-safe">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
                   Sạch dị ứng 100%
                 </span>
               </div>
 
               {/* Ô thêm nhanh 1 món bất kỳ không có trong CSDL vào cùng bánh xe */}
               <div className="space-y-2 rounded-2xl border border-dashed border-forest/35 bg-cream p-3">
-                <label htmlFor="wheel-extra-custom-input" className="block text-[11px] font-extrabold text-forest uppercase">
-                  + Thêm 1 món bất kỳ (chưa có trong dữ liệu)
+                <label
+                  htmlFor="wheel-extra-custom-input"
+                  className="inline-flex items-center gap-1 text-[11px] font-extrabold text-forest uppercase"
+                >
+                  <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} />
+                  Thêm 1 món bất kỳ (chưa có trong dữ liệu)
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -1453,9 +1638,10 @@ export function RandomWheelPage() {
                     type="button"
                     disabled={!extraDishInput.trim() || spinning}
                     onClick={handleAddExtraDish}
-                    className="inline-flex items-center gap-1 rounded-full bg-lime-pop px-3.5 py-1.5 text-xs font-extrabold text-[#14433D] transition hover:bg-lime-deep disabled:opacity-45"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-lime-pop px-3.5 py-1.5 text-xs font-extrabold text-[#14433D] transition hover:bg-lime-deep disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    <Plus className="h-3.5 w-3.5" /> Thêm
+                    <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    Thêm
                   </button>
                 </div>
                 {extraCustomDishes.length > 0 && (
@@ -1463,17 +1649,19 @@ export function RandomWheelPage() {
                     {extraCustomDishes.map((extra) => (
                       <span
                         key={extra.id}
-                        className="inline-flex items-center gap-1 rounded-full border border-forest/25 bg-white px-2.5 py-1 text-[11px] font-extrabold text-forest"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-forest/25 bg-white px-2.5 py-1 text-[11px] font-extrabold text-forest"
                       >
-                        <span className="rounded-full bg-pop-purple px-1.5 py-0.2 text-[9px] font-black">Ngoài CSDL</span>
+                        <span className="rounded-full bg-pop-purple px-1.5 py-0.2 text-[9px] font-black text-forest">
+                          Ngoài CSDL
+                        </span>
                         <span>{extra.name}</span>
                         <button
                           type="button"
                           onClick={() => removeExtraDish(extra.id)}
                           aria-label={`Gỡ ${extra.name}`}
-                          className="ml-0.5 rounded-full p-0.5 text-sage hover:text-crimson"
+                          className="ml-0.5 cursor-pointer rounded-full p-0.5 text-sage transition hover:text-health-danger"
                         >
-                          <X className="h-3 w-3" />
+                          <X className="h-3 w-3" strokeWidth={2.2} />
                         </button>
                       </span>
                     ))}
@@ -1482,86 +1670,152 @@ export function RandomWheelPage() {
               </div>
 
               <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sage" />
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sage"
+                  strokeWidth={2.2}
+                />
                 <input
                   type="text"
                   value={dishSearch}
                   onChange={(e) => setDishSearch(e.target.value)}
                   placeholder="Tìm món ăn / đồ uống muốn đưa vào vòng quay…"
-                  className="w-full rounded-full border border-sand-border bg-cream py-2 pr-4 pl-9 text-xs font-semibold text-forest outline-none focus:border-forest"
+                  className="w-full rounded-full border border-sand-border bg-cream py-2 pr-9 pl-9 text-xs font-semibold text-forest outline-none focus:border-forest"
                 />
+                {dishSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setDishSearch('')}
+                    aria-label="Xóa từ khóa lọc món"
+                    className="absolute top-1/2 right-2.5 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-sage hover:text-forest"
+                  >
+                    <X className="h-3.5 w-3.5" strokeWidth={2.2} />
+                  </button>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
                   onClick={selectAllDishesOnWheel}
-                  className="rounded-full border border-sand-border bg-cream px-3 py-1 text-[11px] font-extrabold text-forest hover:border-forest"
+                  className="cursor-pointer rounded-full border border-sand-border bg-cream px-3 py-1 text-[11px] font-extrabold text-forest transition hover:border-forest"
                 >
                   Chọn tất cả ({Math.min(allSafeDishes.length, 36)})
                 </button>
                 <button
                   type="button"
                   onClick={selectDefaultRepsOnWheel}
-                  className="rounded-full border border-sand-border bg-cream px-3 py-1 text-[11px] font-extrabold text-forest hover:border-forest"
+                  className="cursor-pointer rounded-full border border-sand-border bg-cream px-3 py-1 text-[11px] font-extrabold text-forest transition hover:border-forest"
                 >
                   8 món đại diện
                 </button>
                 <button
                   type="button"
                   onClick={() => setWheelItems([])}
-                  className="rounded-full border border-sand-border bg-cream px-3 py-1 text-[11px] font-extrabold text-crimson hover:bg-health-danger-bg"
+                  className="cursor-pointer rounded-full border border-health-danger-border bg-health-danger-bg px-3 py-1 text-[11px] font-extrabold text-health-danger transition hover:opacity-90"
                 >
                   Bỏ chọn hết
                 </button>
               </div>
 
               <div className="max-h-[420px] space-y-1.5 overflow-y-auto pr-1">
-                {filteredCatalogDishes.map((dish) => {
-                  const selected = selectedIdsSet.has(dish.id);
-                  const priceVnd = getDishPriceForMode(dish, mode);
-                  return (
-                    <button
-                      key={dish.id}
-                      type="button"
-                      onClick={() => toggleDishOnWheel(dish)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-3 py-2 text-left transition ${
-                        selected
-                          ? 'border-forest bg-pop-mint/35'
-                          : 'border-sand-border bg-cream/60 hover:border-forest/50'
-                      }`}
+                {loadingCandidates ? (
+                  Array.from({ length: 6 }, (_, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-sand-border bg-cream/60 px-3 py-2.5"
                     >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span
-                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-                            selected
-                              ? 'border-forest bg-forest text-white'
-                              : 'border-sand-border bg-white text-transparent'
-                          }`}
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                        </span>
-                        {dish.imageUrl && (
-                          <img
-                            src={dish.imageUrl}
-                            alt=""
-                            className="h-8 w-8 shrink-0 rounded-lg object-cover"
-                          />
-                        )}
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-extrabold text-forest">{dish.name}</p>
-                          <p className="text-[11px] text-sage">
-                            {dish.representative ? '★ Đại diện • ' : ''}
-                            {dish.healthStatus === 'WARN' ? '⚠️ Có lưu ý bệnh lý' : '✓ An toàn'}
-                          </p>
+                      <div className="flex items-center gap-2.5">
+                        <div className="skeleton-shimmer h-5 w-5 rounded-md" />
+                        <div className="skeleton-shimmer h-8 w-8 rounded-lg" />
+                        <div className="space-y-1.5">
+                          <div className="skeleton-shimmer h-3.5 w-32 rounded-full" />
+                          <div className="skeleton-shimmer h-2.5 w-20 rounded-full" />
                         </div>
                       </div>
-                      <span className="shrink-0 text-xs font-black text-forest">
-                        {formatVnd(priceVnd)}
-                      </span>
-                    </button>
-                  );
-                })}
+                      <div className="skeleton-shimmer h-5 w-16 rounded-full" />
+                    </div>
+                  ))
+                ) : filteredCatalogDishes.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-sand-border bg-cream/60 p-6 text-center text-xs text-sage">
+                    <p className="font-semibold">
+                      {dishSearch
+                        ? `Không tìm thấy món nào khớp với “${dishSearch}”.`
+                        : 'Chưa có món ăn nào khả dụng trong phân loại này.'}
+                    </p>
+                    {dishSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setDishSearch('')}
+                        className="mt-2.5 inline-flex cursor-pointer items-center gap-1 rounded-full bg-forest px-3.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-forest-deep"
+                      >
+                        Xóa từ khóa tìm kiếm
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  filteredCatalogDishes.map((dish) => {
+                    const selected = selectedIdsSet.has(dish.id);
+                    const priceVnd = getDishPriceForMode(dish, mode);
+                    return (
+                      <button
+                        key={dish.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => toggleDishOnWheel(dish)}
+                        className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border px-3 py-2 text-left transition ${
+                          selected
+                            ? 'border-forest bg-pop-mint/35'
+                            : 'border-sand-border bg-cream/60 hover:border-forest/50'
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                              selected
+                                ? 'border-forest bg-forest text-white'
+                                : 'border-sand-border bg-white text-transparent'
+                            }`}
+                          >
+                            <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                          </span>
+                          {dish.imageUrl && (
+                            <img
+                              src={dish.imageUrl}
+                              alt=""
+                              className="h-8 w-8 shrink-0 rounded-lg object-cover"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-extrabold text-forest">{dish.name}</p>
+                            <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-sage">
+                              {dish.representative && (
+                                <span className="inline-flex items-center gap-0.5 font-bold text-forest">
+                                  <Star className="h-3 w-3 fill-current" strokeWidth={2} />
+                                  Đại diện
+                                </span>
+                              )}
+                              {dish.representative && <span aria-hidden="true">•</span>}
+                              {dish.healthStatus === 'WARN' ? (
+                                <span className="inline-flex items-center gap-1 font-bold text-health-warn">
+                                  <AlertTriangle className="h-3 w-3 shrink-0" strokeWidth={2.2} />
+                                  Có lưu ý bệnh lý
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 font-bold text-health-safe">
+                                  <ShieldCheck className="h-3 w-3 shrink-0" strokeWidth={2.2} />
+                                  An toàn
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="shrink-0 rounded-full border border-sand-border bg-white px-2.5 py-0.5 text-xs font-black text-forest tabular-nums">
+                          {formatVnd(priceVnd)}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
               </div>
             </div>
           )}

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { healthApi, type HealthTagDto } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 
@@ -51,19 +51,23 @@ export function HealthProfileProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [catalogError, setCatalogError] = useState('');
+  const catalogReqIdRef = useRef(0);
 
   const reloadCatalog = useCallback(() => {
+    const reqId = ++catalogReqIdRef.current;
     setCatalogError('');
     healthApi
       .getCatalog()
       .then((res) => {
+        if (reqId !== catalogReqIdRef.current) return;
         setAllergiesCatalog(res.allergies);
         setConditionsCatalog(res.conditions);
         if (res.medicalDisclaimer) setMedicalDisclaimer(res.medicalDisclaimer);
       })
       .catch(() => {
+        if (reqId !== catalogReqIdRef.current) return;
         setCatalogError(
-          'Không tải được danh mục Dị ứng & Bệnh lý từ Backend. Hãy khởi động lại cửa sổ Backend (Ctrl + C rồi chạy lại .\\mvnw.cmd spring-boot:run) và bấm Thử lại.',
+          'Máy chủ đang khởi động hoặc tạm gián đoạn kết nối khi tải danh mục Dị ứng & Bệnh lý. Vui lòng đợi vài giây rồi bấm Thử lại.',
         );
       });
   }, []);

@@ -70,19 +70,28 @@ export function getHomeRouteForRole(role?: 'USER' | 'ADMIN' | string | null): st
 const axiosClient = axios.create({
   baseURL: API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
-  timeout: 20000,
+  timeout: 45000,
 });
 
-// 1. Request Interceptor: Tự động đính kèm JWT Access Token từ localStorage
+// 1. Request Interceptor: Tự động đính kèm JWT Access Token từ localStorage (và xóa header cũ nếu đã đăng xuất)
 axiosClient.interceptors.request.use((config) => {
   const tokens = tokenStore.get();
   if (tokens?.accessToken) {
     config.headers.Authorization = `Bearer ${tokens.accessToken}`;
+  } else if (config.headers) {
+    config.headers.delete('Authorization');
   }
   return config;
 });
 
-type RetryableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+type RetryableRequestConfig = InternalAxiosRequestConfig & {
+  _retry?: boolean;
+  _coldStartRetryCount?: number;
+};
+
+const COLD_START_RETRY_DELAYS_MS = [2000, 3500] as const;
+const MAX_COLD_START_RETRIES = COLD_START_RETRY_DELAYS_MS.length;
+const COLD_START_STATUS_CODES = new Set([408, 502, 503, 504]);
 
 const AUTH_BYPASS_PATHS = ['/auth/login', '/auth/register', '/auth/verify-otp', '/auth/resend-otp', '/auth/refresh', '/auth/google'];
 const PUBLIC_AUTH_ROUTES = ['/login', '/register', '/verify-otp'];
@@ -98,7 +107,7 @@ async function refreshAccessToken(): Promise<RefreshAuthPayload | null> {
       .post<RefreshAuthPayload>(
         `${API_BASE_URL}/auth/refresh`,
         { refreshToken: tokens.refreshToken },
-        { headers: { 'Content-Type': 'application/json' }, timeout: 15000 },
+        { headers: { 'Content-Type': 'application/json' }, timeout: 30000 },
       )
       .then((res) => {
         const data = res.data;
@@ -136,6 +145,49 @@ axiosClient.interceptors.response.use(
     const originalRequest = error.config as RetryableRequestConfig | undefined;
     const requestUrl = originalRequest?.url ?? '';
     const isAuthEndpoint = AUTH_BYPASS_PATHS.some((path) => requestUrl.includes(path));
+
+    // Tự động thử lại tối đa 2 lần (tổng thời gian chịu đựng ~140s) cho request GET không thuộc /auth/
+    // khi gặp lỗi mạng/timeout hoặc 408/502/503/504 (Render Free cold start)
+    const isGetRequest = (originalRequest?.method ?? 'get').toLowerCase() === 'get';
+    const isAuthPath = /(?:^|\/)auth(?:\/|$)/.test(requestUrl);
+    const abortSignal = originalRequest?.signal;
+    const isCanceled =
+      axios.isCancel(error) || error.code === 'ERR_CANCELED' || Boolean(abortSignal?.aborted);
+    const isTransientColdStartError =
+      !error.response ||
+      error.code === 'ECONNABORTED' ||
+      error.code === 'ERR_NETWORK' ||
+      (typeof status === 'number' && COLD_START_STATUS_CODES.has(status));
+
+    const retryCount = originalRequest?._coldStartRetryCount ?? 0;
+
+    if (
+      originalRequest &&
+      isGetRequest &&
+      !isAuthPath &&
+      !isCanceled &&
+      retryCount < MAX_COLD_START_RETRIES &&
+      isTransientColdStartError
+    ) {
+      originalRequest._coldStartRetryCount = retryCount + 1;
+      const delayMs = COLD_START_RETRY_DELAYS_MS[retryCount] ?? 3500;
+      await new Promise<void>((resolve, reject) => {
+        if (abortSignal?.aborted) {
+          reject(error);
+          return;
+        }
+        const onAbort = () => {
+          window.clearTimeout(timer);
+          reject(error);
+        };
+        const timer = window.setTimeout(() => {
+          abortSignal?.removeEventListener?.('abort', onAbort);
+          resolve();
+        }, delayMs);
+        abortSignal?.addEventListener?.('abort', onAbort, { once: true });
+      });
+      return axiosClient(originalRequest);
+    }
 
     if (status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
       const hadToken = tokenStore.get() !== null;

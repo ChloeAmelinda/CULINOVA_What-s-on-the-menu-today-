@@ -46,7 +46,7 @@
   --color-health-danger-border: #FCA5A5;
 }
 
-/* Theme 1: Berry Classic (Mặc định Olipop) */
+/* Theme 1: Berry Classic (Mặc định Olipop) + Shared Surface/Elevation Tokens */
 :root,
 :root[data-theme="berry"] {
   --bg-cream: #FFF9F2;
@@ -61,6 +61,22 @@
   --hero-accent-1: #FF6B9D;
   --hero-accent-2: #007B66;
   --announcement-bg: #A6EC62;
+
+  /* Surface, Elevation & Shell Semantic Tokens (Light Mode) */
+  --surface-card: #FFFFFF;
+  --surface-subtle: color-mix(in srgb, var(--color-cream) 72%, var(--color-sand-border) 28%);
+  --surface-elevated: #FFFFFF;
+  --shadow-card: 0 1px 2px rgba(20, 67, 61, 0.04), 0 6px 18px -6px rgba(20, 67, 61, 0.08);
+  --shadow-card-hover: 0 4px 10px rgba(20, 67, 61, 0.06), 0 16px 30px -10px rgba(20, 67, 61, 0.14);
+  --shadow-popover: 0 12px 32px -8px rgba(20, 67, 61, 0.16), 0 2px 6px rgba(20, 67, 61, 0.06);
+  --announcement-dark-bg: #11201E;
+  --announcement-dark-ink: #DCEFE9;
+  --announcement-dark-border: rgba(140, 211, 193, 0.22);
+  --announcement-surface: var(--announcement-bg);
+  --announcement-ink: var(--cta-ink);
+  --announcement-border: transparent;
+  --footer-bg: #14433D;
+  --footer-border: rgba(255, 255, 255, 0.12);
 
   /* Review System Semantic Tokens (Light Mode — Warm Cream) */
   --review-surface: #FFF9F2;
@@ -223,7 +239,7 @@
 
 /* ============================================================================
    DARK MODE TOKENS (Chế độ Tối / Theo hệ thống)
-   Giữ nguyên bảng màu Hero/CTA & Đèn sức khỏe, chỉ chuyển bề mặt & chữ sang Dark AA
+   Đảo bề mặt, chữ & đèn sức khỏe (BR-08) sang nền tối dịu mắt, tương phản WCAG AA/AAA
    ============================================================================ */
 :root[data-color-mode="dark"] {
   color-scheme: dark;
@@ -239,6 +255,33 @@
   --color-pop-butter: #2D2A15;
   --color-pop-mint: #132B21;
   --color-pop-rose: #331922;
+
+  /* Health Traffic Light (BR-08 — Dark Mode: nền trong mờ dịu, chữ sáng sắc nét) */
+  --color-health-safe: #86EFAC;
+  --color-health-safe-bg: rgba(34, 197, 94, 0.14);
+  --color-health-safe-border: rgba(74, 222, 128, 0.34);
+  --color-health-warn: #FCD34D;
+  --color-health-warn-bg: rgba(245, 158, 11, 0.15);
+  --color-health-warn-border: rgba(251, 191, 36, 0.36);
+  --color-health-danger: #FCA5A5;
+  --color-health-danger-bg: rgba(239, 68, 68, 0.16);
+  --color-health-danger-border: rgba(248, 113, 113, 0.38);
+
+  /* Surface, Elevation & Shell Semantic Tokens (Dark Mode) */
+  --surface-card: #162624;
+  --surface-subtle: #111E1C;
+  --surface-elevated: #1B2F2C;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 8px 24px -8px rgba(0, 0, 0, 0.44);
+  --shadow-card-hover: 0 6px 16px rgba(0, 0, 0, 0.34), 0 18px 36px -12px rgba(0, 0, 0, 0.56);
+  --shadow-popover: 0 16px 40px -8px rgba(0, 0, 0, 0.58), 0 2px 8px rgba(0, 0, 0, 0.36);
+  --announcement-dark-bg: #11201E;
+  --announcement-dark-ink: #DCEFE9;
+  --announcement-dark-border: color-mix(in srgb, var(--hero-accent-1) 36%, #263E3A 64%);
+  --announcement-surface: var(--announcement-dark-bg);
+  --announcement-ink: var(--announcement-dark-ink);
+  --announcement-border: var(--announcement-dark-border);
+  --footer-bg: #091110;
+  --footer-border: rgba(140, 211, 193, 0.18);
 
   /* Review System Semantic Tokens (Dark Mode — Deep Warm Emerald, WCAG AAA Contrast) */
   --review-surface: #13211F;
@@ -302,6 +345,45 @@
   background-color: #13211F;
 }
 
+:root[data-color-mode="dark"] .bg-cream\/60 {
+  background-color: rgba(19, 33, 31, 0.68);
+}
+
+:root[data-color-mode="dark"] .bg-cream\/70 {
+  background-color: rgba(19, 33, 31, 0.78);
+}
+
+:root[data-color-mode="dark"] .bg-cream\/80 {
+  background-color: rgba(19, 33, 31, 0.86);
+}
+
+:root[data-color-mode="dark"] .bg-pop-mint\/35 {
+  background-color: rgba(52, 211, 153, 0.13);
+}
+
+:root[data-color-mode="dark"] .bg-pop-mint\/40,
+:root[data-color-mode="dark"] .hover\:bg-pop-mint\/40:hover {
+  background-color: rgba(52, 211, 153, 0.16);
+}
+
+:root[data-color-mode="dark"] .bg-pop-mint\/50,
+:root[data-color-mode="dark"] .hover\:bg-pop-mint\/50:hover {
+  background-color: rgba(52, 211, 153, 0.2);
+}
+
+:root[data-color-mode="dark"] .bg-pop-mint\/60 {
+  background-color: rgba(52, 211, 153, 0.22);
+}
+
+:root[data-color-mode="dark"] .bg-lime-pop\/35 {
+  background-color: rgba(166, 236, 98, 0.14);
+  color: #EAF6F2;
+}
+
+:root[data-color-mode="dark"] .bg-lime-pop\/35 .text-forest {
+  color: #EAF6F2;
+}
+
 :root[data-color-mode="dark"] .hover\:bg-white:hover {
   background-color: #1E3330;
 }
@@ -336,17 +418,40 @@
 
 :root[data-color-mode="dark"] .bg-lime-pop,
 :root[data-color-mode="dark"] .bg-lime-pop.text-forest,
-:root[data-color-mode="dark"] .bg-lime-pop .text-forest,
-:root[data-color-mode="dark"] :is(.bg-health-warn-bg, .bg-health-danger-bg, .bg-health-safe-bg) .text-forest:not(.bg-white *):not(.bg-cream *) {
+:root[data-color-mode="dark"] .bg-lime-pop .text-forest {
   color: #14433D;
 }
 
-:root[data-color-mode="dark"] :is(.bg-health-warn-bg, .bg-health-danger-bg, .bg-health-safe-bg) .text-sage:not(.bg-white *):not(.bg-cream *) {
-  color: #4A635E;
+/* Chữ bên trong các box health nền tối trong mờ luôn giữ tương phản sáng rõ ràng */
+:root[data-color-mode="dark"] :is(.bg-health-warn-bg, .bg-health-danger-bg, .bg-health-safe-bg) .text-forest {
+  color: #EAF6F2;
+}
+
+:root[data-color-mode="dark"] :is(.bg-health-warn-bg, .bg-health-danger-bg, .bg-health-safe-bg) .text-sage {
+  color: #B4D0CA;
+}
+
+/* Các badge/nút đặc (solid) dùng bg-health-* + text-white trong Dark Mode giữ nền đậm để chữ trắng sắc nét */
+:root[data-color-mode="dark"] .bg-health-safe,
+:root[data-color-mode="dark"] .bg-health-safe.text-white {
+  background-color: #15803D;
+  color: #FFFFFF;
+}
+
+:root[data-color-mode="dark"] .bg-health-warn,
+:root[data-color-mode="dark"] .bg-health-warn.text-white {
+  background-color: #B45309;
+  color: #FFFFFF;
+}
+
+:root[data-color-mode="dark"] .bg-health-danger,
+:root[data-color-mode="dark"] .bg-health-danger.text-white {
+  background-color: #DC2626;
+  color: #FFFFFF;
 }
 
 :root[data-color-mode="dark"] .bg-health-safe-bg\/60 {
-  background-color: rgba(21, 128, 61, 0.25);
+  background-color: rgba(34, 197, 94, 0.12);
 }
 
 :root[data-color-mode="dark"] :is(.bg-white, .bg-cream) .text-health-danger:not(.bg-health-danger-bg):not(.bg-health-danger-bg *) {
@@ -458,6 +563,32 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Custom thin scrollbar thanh lịch, tự thích ứng Light & Dark */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-forest) 26%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--text-forest) 22%, transparent);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--text-forest) 42%, transparent);
+}
+
 body {
   background-color: var(--bg-cream);
   color: var(--text-forest);
@@ -469,7 +600,32 @@ body {
 
 .font-display {
   font-family: var(--font-display);
-  font-variation-settings: "SOFT" 100, "WONK" 1;
+  font-variation-settings: "SOFT" 50, "WONK" 0;
+  letter-spacing: -0.02em;
+}
+
+@layer components {
+  .heading-ui {
+    font-family: var(--font-sans);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  .surface-card {
+    background-color: var(--surface-card);
+    border: 1px solid var(--color-sand-border);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-card);
+    transition:
+      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease,
+      background-color 300ms ease;
+  }
+
+  .surface-card-interactive:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
 }
 
 /* Tem răng cưa (scalloped stamp) cho badge thẻ món */

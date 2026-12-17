@@ -6,16 +6,25 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.http.HttpStatus;
 
+import java.io.ByteArrayOutputStream;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.concurrent.Flow;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class SupabaseStorageServiceTest {
+
+    private static final String LEGACY_JWT_KEY =
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.signature_payload_123";
+    private static final String NEW_SECRET_KEY = "sb_secret_demo_opaque_secret_key_999";
+    private static final String PUBLISHABLE_KEY = "sb_publishable_demo_public_key_123";
 
     @Test
     void isConfigured_returnsFalseWhenMissingCredentials() {
@@ -25,7 +34,7 @@ class SupabaseStorageServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void uploadPublicObject_uploadsToBucketAndReturnsPublicUrl() throws Exception {
+    void uploadPublicObject_legacyJwtKeySendsBothApikeyAndBearer() throws Exception {
         HttpClient mockClient = Mockito.mock(HttpClient.class);
         HttpResponse<String> mockResp = Mockito.mock(HttpResponse.class);
         when(mockResp.statusCode()).thenReturn(200);
@@ -33,7 +42,7 @@ class SupabaseStorageServiceTest {
         when(mockClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(mockResp);
 
         SupabaseStorageService service = new SupabaseStorageService(
-                "https://demo.supabase.co/", "svc-secret-key", "culinova-media", mockClient);
+                "https://demo.supabase.co/", LEGACY_JWT_KEY, "culinova-media", mockClient);
 
         assertTrue(service.isConfigured());
         String publicUrl = service.uploadPublicObject("dishes", "abc.jpg", new byte[]{1, 2, 3}, "image/jpeg");
@@ -41,38 +50,253 @@ class SupabaseStorageServiceTest {
         assertEquals("https://demo.supabase.co/storage/v1/object/public/culinova-media/dishes/abc.jpg", publicUrl);
 
         ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(mockClient).send(captor.capture(), any());
+        verify(mockClient, times(1)).send(captor.capture(), any());
         HttpRequest sent = captor.getValue();
         assertEquals("https://demo.supabase.co/storage/v1/object/culinova-media/dishes/abc.jpg", sent.uri().toString());
-        assertEquals("Bearer svc-secret-key", sent.headers().firstValue("Authorization").orElse(""));
-        assertEquals("svc-secret-key", sent.headers().firstValue("apikey").orElse(""));
+        assertEquals("Bearer " + LEGACY_JWT_KEY, sent.headers().firstValue("Authorization").orElse(""));
+        assertEquals(LEGACY_JWT_KEY, sent.headers().firstValue("apikey").orElse(""));
+        assertEquals("true", sent.headers().firstValue("x-upsert").orElse(""));
+        assertEquals("image/jpeg", sent.headers().firstValue("Content-Type").orElse(""));
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void uploadPublicObject_throwsBadGatewayWhenSupabaseRejects() throws Exception {
+    void uploadPublicObject_newSecretKeySendsOnlyApikeyAndUserAgentWithoutAuthorization() throws Exception {
         HttpClient mockClient = Mockito.mock(HttpClient.class);
         HttpResponse<String> mockResp = Mockito.mock(HttpResponse.class);
-        when(mockResp.statusCode()).thenReturn(403);
-        when(mockResp.body()).thenReturn("{\"error\":\"Unauthorized\"}");
+        when(mockResp.statusCode()).thenReturn(200);
+        when(mockResp.body()).thenReturn("{\"Key\":\"culinova-media/avatars/u1.png\"}");
         when(mockClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(mockResp);
 
         SupabaseStorageService service = new SupabaseStorageService(
-                "https://demo.supabase.co", "bad-key", "culinova-media", mockClient);
+                "https://demo.supabase.co", NEW_SECRET_KEY, "culinova-media", mockClient);
+
+        String publicUrl = service.uploadPublicObject("avatars", "u1.png", new byte[]{4, 5, 6}, "image/png");
+
+        assertEquals("https://demo.supabase.co/storage/v1/object/public/culinova-media/avatars/u1.png", publicUrl);
+
+        ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
+        verify(mockClient, times(1)).send(captor.capture(), any());
+        HttpRequest sent = captor.getValue();
+        assertEquals("https://demo.supabase.co/storage/v1/object/culinova-media/avatars/u1.png", sent.uri().toString());
+        assertEquals(NEW_SECRET_KEY, sent.headers().firstValue("apikey").orElse(""));
+        assertEquals("Culinova-Backend/1.0", sent.headers().firstValue("User-Agent").orElse(""));
+        assertTrue(sent.headers().firstValue("Authorization").isEmpty(),
+                "Không được gửi Authorization: Bearer với sb_secret_ key");
+    }
+
+    @Test
+    void uploadPublicObject_rejectsPublishableKeyWithClearMessage() {
+        HttpClient mockClient = Mockito.mock(HttpClient.class);
+        SupabaseStorageService service = new SupabaseStorageService(
+                "https://demo.supabase.co", PUBLISHABLE_KEY, "culinova-media", mockClient);
 
         ApiException ex = assertThrows(ApiException.class, () ->
-                service.uploadPublicObject("avatars", "u1.png", new byte[]{1}, "image/png"));
-        assertEquals(HttpStatus.BAD_GATEWAY, ex.getStatus());
+                service.uploadPublicObject("avatars", "u1.jpg", new byte[]{1, 2}, "image/jpeg"));
+
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, ex.getStatus());
+        assertEquals(
+                "SUPABASE_SERVICE_KEY đang dùng Publishable key — hãy đổi sang Secret key (sb_secret_...) hoặc service_role key trên Render.",
+                ex.getMessage());
+        verifyNoInteractions(mockClient);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void uploadPublicObject_autoCreatesBucketAndRetriesOnceWhenBucketNotFoundOn404() throws Exception {
+        HttpClient mockClient = Mockito.mock(HttpClient.class);
+        HttpResponse<String> notFoundResp = Mockito.mock(HttpResponse.class);
+        when(notFoundResp.statusCode()).thenReturn(404);
+        when(notFoundResp.body()).thenReturn("{\"statusCode\":\"404\",\"error\":\"Bucket not found\",\"message\":\"Bucket not found\"}");
+
+        HttpResponse<String> createBucketResp = Mockito.mock(HttpResponse.class);
+        when(createBucketResp.statusCode()).thenReturn(200);
+        when(createBucketResp.body()).thenReturn("{\"name\":\"culinova-media\"}");
+
+        HttpResponse<String> retrySuccessResp = Mockito.mock(HttpResponse.class);
+        when(retrySuccessResp.statusCode()).thenReturn(200);
+        when(retrySuccessResp.body()).thenReturn("{\"Key\":\"culinova-media/avatars/u1.webp\"}");
+
+        when(mockClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                .thenReturn(notFoundResp, createBucketResp, retrySuccessResp);
+
+        SupabaseStorageService service = new SupabaseStorageService(
+                "https://demo.supabase.co", NEW_SECRET_KEY, "culinova-media", mockClient);
+
+        String publicUrl = service.uploadPublicObject("avatars", "u1.webp", new byte[]{7, 8, 9}, "image/webp");
+
+        assertEquals("https://demo.supabase.co/storage/v1/object/public/culinova-media/avatars/u1.webp", publicUrl);
+
+        ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
+        verify(mockClient, times(3)).send(captor.capture(), any());
+        List<HttpRequest> calls = captor.getAllValues();
+
+        assertEquals("https://demo.supabase.co/storage/v1/object/culinova-media/avatars/u1.webp", calls.get(0).uri().toString());
+        assertEquals("https://demo.supabase.co/storage/v1/bucket", calls.get(1).uri().toString());
+        assertEquals("application/json", calls.get(1).headers().firstValue("Content-Type").orElse(""));
+        assertEquals(NEW_SECRET_KEY, calls.get(1).headers().firstValue("apikey").orElse(""));
+        assertEquals("Culinova-Backend/1.0", calls.get(1).headers().firstValue("User-Agent").orElse(""));
+        assertTrue(calls.get(1).headers().firstValue("Authorization").isEmpty());
+        assertEquals(
+                "{\"id\":\"culinova-media\",\"name\":\"culinova-media\",\"public\":true,\"file_size_limit\":5242880,\"allowed_mime_types\":[\"image/jpeg\",\"image/png\",\"image/webp\",\"image/gif\"]}",
+                readBodyAsUtf8(calls.get(1)));
+        assertEquals("https://demo.supabase.co/storage/v1/object/culinova-media/avatars/u1.webp", calls.get(2).uri().toString());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void uploadPublicObject_autoCreatesBucketAndRetriesOnceWhenBucketNotFoundOn400() throws Exception {
+        HttpClient mockClient = Mockito.mock(HttpClient.class);
+        HttpResponse<String> badReqBucketNotFound = Mockito.mock(HttpResponse.class);
+        when(badReqBucketNotFound.statusCode()).thenReturn(400);
+        when(badReqBucketNotFound.body()).thenReturn("{\"statusCode\":\"404\",\"error\":\"Bucket not found\",\"message\":\"Bucket not found\"}");
+
+        HttpResponse<String> createBucketConflictResp = Mockito.mock(HttpResponse.class);
+        when(createBucketConflictResp.statusCode()).thenReturn(409);
+        when(createBucketConflictResp.body()).thenReturn("{\"error\":\"Duplicate\"}");
+
+        HttpResponse<String> retrySuccessResp = Mockito.mock(HttpResponse.class);
+        when(retrySuccessResp.statusCode()).thenReturn(200);
+        when(retrySuccessResp.body()).thenReturn("{\"Key\":\"culinova-media/dishes/d1.jpg\"}");
+
+        when(mockClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                .thenReturn(badReqBucketNotFound, createBucketConflictResp, retrySuccessResp);
+
+        SupabaseStorageService service = new SupabaseStorageService(
+                "https://demo.supabase.co", LEGACY_JWT_KEY, "culinova-media", mockClient);
+
+        String publicUrl = service.uploadPublicObject("dishes", "d1.jpg", new byte[]{1, 2}, "image/jpeg");
+
+        assertEquals("https://demo.supabase.co/storage/v1/object/public/culinova-media/dishes/d1.jpg", publicUrl);
+        verify(mockClient, times(3)).send(any(HttpRequest.class), any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void uploadPublicObject_throwsBadGatewayWithHttpStatusWhenSupabaseRejects403Or401() throws Exception {
+        for (int status : new int[]{401, 403}) {
+            HttpClient mockClient = Mockito.mock(HttpClient.class);
+            HttpResponse<String> mockResp = Mockito.mock(HttpResponse.class);
+            when(mockResp.statusCode()).thenReturn(status);
+            when(mockResp.body()).thenReturn("{\"error\":\"Unauthorized\"}");
+            when(mockClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(mockResp);
+
+            SupabaseStorageService service = new SupabaseStorageService(
+                    "https://demo.supabase.co", NEW_SECRET_KEY, "culinova-media", mockClient);
+
+            ApiException ex = assertThrows(ApiException.class, () ->
+                    service.uploadPublicObject("avatars", "u1.png", new byte[]{1}, "image/png"));
+            assertEquals(HttpStatus.BAD_GATEWAY, ex.getStatus());
+            assertTrue(ex.getMessage().contains("HTTP " + status),
+                    "Thông báo lỗi phải chứa mã HTTP " + status);
+            assertTrue(ex.getMessage().contains("SUPABASE_SERVICE_KEY"));
+            assertFalse(ex.getMessage().contains(NEW_SECRET_KEY),
+                    "Không được làm lộ secret key trong thông báo lỗi");
+        }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void uploadPublicObject_maps413And415AndOtherErrorsToClearMessages() throws Exception {
+        HttpClient mockClient = Mockito.mock(HttpClient.class);
+
+        HttpResponse<String> resp413 = Mockito.mock(HttpResponse.class);
+        when(resp413.statusCode()).thenReturn(413);
+        when(resp413.body()).thenReturn("{\"error\":\"Payload too large\"}");
+
+        HttpResponse<String> resp415 = Mockito.mock(HttpResponse.class);
+        when(resp415.statusCode()).thenReturn(415);
+        when(resp415.body()).thenReturn("{\"error\":\"Invalid mime type\"}");
+
+        HttpResponse<String> resp500 = Mockito.mock(HttpResponse.class);
+        when(resp500.statusCode()).thenReturn(500);
+        when(resp500.body()).thenReturn("{\"error\":\"Internal error\"}");
+
+        when(mockClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                .thenReturn(resp413, resp415, resp500);
+
+        SupabaseStorageService service = new SupabaseStorageService(
+                "https://demo.supabase.co", NEW_SECRET_KEY, "culinova-media", mockClient);
+
+        ApiException ex413 = assertThrows(ApiException.class, () ->
+                service.uploadPublicObject("avatars", "big.jpg", new byte[]{1}, "image/jpeg"));
+        assertEquals(HttpStatus.BAD_GATEWAY, ex413.getStatus());
+        assertEquals("Ảnh vượt quá dung lượng cho phép của Supabase Storage.", ex413.getMessage());
+
+        ApiException ex415 = assertThrows(ApiException.class, () ->
+                service.uploadPublicObject("avatars", "bad.jpg", new byte[]{1}, "image/jpeg"));
+        assertEquals(HttpStatus.BAD_GATEWAY, ex415.getStatus());
+        assertEquals("Định dạng ảnh không được Supabase Storage hỗ trợ.", ex415.getMessage());
+
+        ApiException ex500 = assertThrows(ApiException.class, () ->
+                service.uploadPublicObject("avatars", "err.jpg", new byte[]{1}, "image/jpeg"));
+        assertEquals(HttpStatus.BAD_GATEWAY, ex500.getStatus());
+        assertEquals("Không thể tải ảnh lên Supabase Storage (HTTP 500). Vui lòng thử lại sau.", ex500.getMessage());
     }
 
     @Test
     void uploadPublicObject_blocksPathTraversal() {
+        HttpClient mockClient = Mockito.mock(HttpClient.class);
         SupabaseStorageService service = new SupabaseStorageService(
-                "https://demo.supabase.co", "svc-key", "culinova-media", Mockito.mock(HttpClient.class));
+                "https://demo.supabase.co", NEW_SECRET_KEY, "culinova-media", mockClient);
 
         ApiException ex = assertThrows(ApiException.class, () ->
                 service.uploadPublicObject("../secret", "a.jpg", new byte[]{1}, "image/jpeg"));
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+        verifyNoInteractions(mockClient);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void uploadPublicObject_returns404MessageWhenAutoCreateBucketFailsWith500() throws Exception {
+        HttpClient mockClient = Mockito.mock(HttpClient.class);
+        HttpResponse<String> notFoundResp = Mockito.mock(HttpResponse.class);
+        when(notFoundResp.statusCode()).thenReturn(404);
+        when(notFoundResp.body()).thenReturn("{\"error\":\"Bucket not found\"}");
+
+        HttpResponse<String> createFailResp = Mockito.mock(HttpResponse.class);
+        when(createFailResp.statusCode()).thenReturn(500);
+        when(createFailResp.body()).thenReturn("{\"error\":\"Internal\"}");
+
+        when(mockClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                .thenReturn(notFoundResp, createFailResp);
+
+        SupabaseStorageService service = new SupabaseStorageService(
+                "https://demo.supabase.co", NEW_SECRET_KEY, "culinova-media", mockClient);
+
+        ApiException ex = assertThrows(ApiException.class, () ->
+                service.uploadPublicObject("avatars", "u1.jpg", new byte[]{1}, "image/jpeg"));
+
+        assertEquals(HttpStatus.BAD_GATEWAY, ex.getStatus());
+        assertEquals("Không tìm thấy bucket 'culinova-media' trên Supabase Storage (HTTP 404).", ex.getMessage());
+        verify(mockClient, times(2)).send(any(HttpRequest.class), any());
+    }
+
+    private static String readBodyAsUtf8(HttpRequest request) {
+        HttpRequest.BodyPublisher publisher = request.bodyPublisher().orElseThrow();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        publisher.subscribe(new Flow.Subscriber<>() {
+            @Override
+            public void onSubscribe(Flow.Subscription subscription) {
+                subscription.request(Long.MAX_VALUE);
+            }
+
+            @Override
+            public void onNext(ByteBuffer item) {
+                byte[] bytes = new byte[item.remaining()];
+                item.get(bytes);
+                out.writeBytes(bytes);
+            }
+
+            @Override
+            public void onError(Throwable throwable) {
+                throw new RuntimeException(throwable);
+            }
+
+            @Override
+            public void onComplete() {
+            }
+        });
+        return out.toString(StandardCharsets.UTF_8);
     }
 }
-

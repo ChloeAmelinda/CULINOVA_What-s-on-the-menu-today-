@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, EyeOff, Sparkles, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTheme, type OlipopThemeId } from '../context/ThemeContext';
 
 export type HolidayMode =
@@ -10,26 +9,6 @@ export type HolidayMode =
   | 'mid-autumn'
   | 'halloween';
 
-type HolidaySelection = 'auto' | HolidayMode;
-
-interface HolidayOptionMeta {
-  id: HolidaySelection;
-  emoji: string;
-  label: string;
-  shortLabel: string;
-  themeId?: OlipopThemeId;
-}
-
-const HOLIDAY_OPTIONS: readonly HolidayOptionMeta[] = [
-  { id: 'auto', emoji: '✨', label: 'Tự động theo ngày', shortLabel: 'Tự động' },
-  { id: 'christmas', emoji: '❄️', label: 'Giáng Sinh (15–26/12)', shortLabel: 'Giáng Sinh', themeId: 'christmas' },
-  { id: 'lunar-new-year', emoji: '🌸', label: 'Tết Nguyên Đán', shortLabel: 'Tết Việt', themeId: 'lunar-new-year' },
-  { id: 'valentine', emoji: '🩷', label: 'Valentine (10–15/02)', shortLabel: 'Valentine', themeId: 'valentine' },
-  { id: 'mid-autumn', emoji: '🌕', label: 'Trung Thu (Tháng 9)', shortLabel: 'Trung Thu', themeId: 'mid-autumn' },
-  { id: 'halloween', emoji: '🎃', label: 'Halloween (25/10–01/11)', shortLabel: 'Halloween', themeId: 'halloween' },
-  { id: 'default', emoji: '☀️', label: 'Ngày thường (Tắt lễ)', shortLabel: 'Ngày thường' },
-];
-
 const LUNAR_NEW_YEAR_DATES: Record<number, string> = {
   2025: '2025-01-29',
   2026: '2026-02-17',
@@ -39,8 +18,72 @@ const LUNAR_NEW_YEAR_DATES: Record<number, string> = {
   2030: '2030-02-03',
 };
 
-const ENABLED_STORAGE_KEY = 'culinova.holidayEffectsEnabled';
-const MODE_STORAGE_KEY = 'culinova.holidayPreviewMode';
+const HOLIDAY_FX_STORAGE_KEY = 'culinova.holidayEffectsEnabled';
+const HOLIDAY_FX_CHANGE_EVENT = 'culinova:holiday-fx-change';
+
+function readHolidayFxEnabled(): boolean {
+  try {
+    const saved = localStorage.getItem(HOLIDAY_FX_STORAGE_KEY);
+    return saved === null ? true : saved === 'true';
+  } catch {
+    return true;
+  }
+}
+
+function writeHolidayFxEnabled(next: boolean): void {
+  try {
+    localStorage.setItem(HOLIDAY_FX_STORAGE_KEY, String(next));
+  } catch {
+    // ignore storage quota errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent<boolean>(HOLIDAY_FX_CHANGE_EVENT, { detail: next }));
+  }
+}
+
+/**
+ * Hook đồng bộ trạng thái Bật/Tắt Hiệu ứng Lễ hội giữa ThemeSwitcher và HolidayBackground
+ * mà không cần sửa ThemeContext.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useHolidayFxControl() {
+  const [holidayFxEnabled, setState] = useState<boolean>(() => readHolidayFxEnabled());
+
+  useEffect(() => {
+    const onCustomChange = (e: Event) => {
+      const detail = (e as CustomEvent<boolean>).detail;
+      if (typeof detail === 'boolean') {
+        setState(detail);
+      } else {
+        setState(readHolidayFxEnabled());
+      }
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === HOLIDAY_FX_STORAGE_KEY) {
+        setState(e.newValue === null ? true : e.newValue === 'true');
+      }
+    };
+    window.addEventListener(HOLIDAY_FX_CHANGE_EVENT, onCustomChange);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(HOLIDAY_FX_CHANGE_EVENT, onCustomChange);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
+
+  const setHolidayFxEnabled = useCallback((next: boolean) => {
+    setState(next);
+    writeHolidayFxEnabled(next);
+  }, []);
+
+  const toggleHolidayFx = useCallback(() => {
+    const next = !readHolidayFxEnabled();
+    setState(next);
+    writeHolidayFxEnabled(next);
+  }, []);
+
+  return { holidayFxEnabled, setHolidayFxEnabled, toggleHolidayFx };
+}
 
 function detectHolidayByDate(date = new Date()): HolidayMode {
   const year = date.getFullYear();
@@ -94,34 +137,37 @@ interface Particle {
 
 function createParticles(count: number, width: number, height: number, mode: HolidayMode): Particle[] {
   return Array.from({ length: count }, (_, idx) => {
-    const depth = 0.55 + Math.random() * 0.85;
+    const depth = 0.6 + Math.random() * 0.7;
     const upward = mode === 'valentine' || mode === 'mid-autumn';
     const speedY =
       mode === 'christmas'
-        ? (0.35 + Math.random() * 0.55) * depth
+        ? (0.28 + Math.random() * 0.42) * depth
         : mode === 'lunar-new-year'
-          ? (0.45 + Math.random() * 0.55) * depth
+          ? (0.34 + Math.random() * 0.42) * depth
           : mode === 'valentine'
-            ? -(0.3 + Math.random() * 0.45) * depth
+            ? -(0.24 + Math.random() * 0.34) * depth
             : mode === 'mid-autumn'
-              ? -(0.18 + Math.random() * 0.3) * depth
-              : (0.18 + Math.random() * 0.32) * depth;
+              ? -(0.16 + Math.random() * 0.24) * depth
+              : (0.16 + Math.random() * 0.26) * depth;
+
+    // Opacity dịu mắt 0.16–0.34 để làm nền tinh tế, không gây rối nội dung
+    const alpha = 0.16 + Math.random() * 0.18;
 
     return {
       x: Math.random() * width,
       y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.38 * depth,
+      vx: (Math.random() - 0.5) * 0.28 * depth,
       vy: upward ? -Math.abs(speedY) : Math.abs(speedY),
       depth,
       size:
         mode === 'mid-autumn'
-          ? (idx % 4 === 0 ? 9 : 3.2) * depth
+          ? (idx % 4 === 0 ? 8.5 : 3) * depth
           : mode === 'valentine'
-            ? (5.5 + Math.random() * 5.5) * depth
-            : (4 + Math.random() * 5.2) * depth,
-      alpha: (0.28 + Math.random() * 0.42) * Math.min(1, depth),
+            ? (5 + Math.random() * 4.5) * depth
+            : (3.8 + Math.random() * 4.4) * depth,
+      alpha,
       rotation: Math.random() * Math.PI * 2,
-      vr: (Math.random() - 0.5) * 0.018,
+      vr: (Math.random() - 0.5) * 0.014,
       wobblePhase: Math.random() * Math.PI * 2 + idx,
       flipPhase: Math.random() * Math.PI * 2,
       variant: idx % 4,
@@ -151,118 +197,73 @@ function drawSixBranchSnowflake(ctx: CanvasRenderingContext2D, r: number) {
 function drawParticle(ctx: CanvasRenderingContext2D, p: Particle, mode: HolidayMode, tick: number) {
   ctx.save();
   ctx.translate(p.x, p.y);
+  ctx.globalAlpha = p.alpha;
 
   if (mode === 'christmas') {
     ctx.rotate(p.rotation);
-    ctx.globalAlpha = Math.min(0.85, p.alpha + 0.16);
     if (p.variant === 0) {
-      // Bông tuyết 6 nhánh tinh xảo màu xanh băng #BAE6FD có bóng mềm
-      ctx.strokeStyle = '#BAE6FD';
+      ctx.strokeStyle = '#93C5FD';
       ctx.lineWidth = Math.max(1, p.size * 0.14);
       ctx.lineCap = 'round';
-      ctx.shadowColor = 'rgba(14, 165, 233, 0.45)';
-      ctx.shadowBlur = 5;
-      drawSixBranchSnowflake(ctx, p.size * 0.95);
+      drawSixBranchSnowflake(ctx, p.size * 0.9);
     } else {
-      // Hạt tuyết bokeh tròn đa tầng chiều sâu
-      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, p.size * 0.72);
-      grad.addColorStop(0, '#E0F2FE');
-      grad.addColorStop(0.55, '#BAE6FD');
-      grad.addColorStop(1, 'rgba(186, 230, 253, 0)');
-      ctx.fillStyle = grad;
-      ctx.shadowColor = 'rgba(2, 132, 199, 0.3)';
-      ctx.shadowBlur = 4;
+      ctx.fillStyle = '#BAE6FD';
       ctx.beginPath();
-      ctx.arc(0, 0, p.size * 0.72, 0, Math.PI * 2);
+      ctx.arc(0, 0, p.size * 0.56, 0, Math.PI * 2);
       ctx.fill();
     }
   } else if (mode === 'lunar-new-year') {
-    // Cánh hoa đào / hoa mai lật 3D mềm mại
     ctx.rotate(p.rotation);
-    const tilt = 0.42 + 0.58 * Math.abs(Math.cos(tick * 0.03 + p.flipPhase));
+    const tilt = 0.45 + 0.55 * Math.abs(Math.cos(tick * 0.025 + p.flipPhase));
     ctx.scale(1, tilt);
-    ctx.globalAlpha = Math.min(0.82, p.alpha + 0.12);
     const isPeach = p.variant !== 2;
-    const grad = ctx.createRadialGradient(0, -p.size * 0.2, 0, 0, 0, p.size);
-    if (isPeach) {
-      grad.addColorStop(0, '#FFE4E6');
-      grad.addColorStop(0.6, '#FDA4AF');
-      grad.addColorStop(1, '#F472B6');
-    } else {
-      grad.addColorStop(0, '#FEF9C3');
-      grad.addColorStop(0.6, '#FDE047');
-      grad.addColorStop(1, '#F59E0B');
-    }
-    ctx.fillStyle = grad;
+    ctx.fillStyle = isPeach ? '#FDA4AF' : '#FDE047';
     ctx.beginPath();
-    ctx.moveTo(0, -p.size * 0.75);
-    ctx.bezierCurveTo(p.size * 0.65, -p.size * 0.35, p.size * 0.55, p.size * 0.55, 0, p.size * 0.75);
-    ctx.bezierCurveTo(-p.size * 0.55, p.size * 0.55, -p.size * 0.65, -p.size * 0.35, 0, -p.size * 0.75);
+    ctx.moveTo(0, -p.size * 0.72);
+    ctx.bezierCurveTo(p.size * 0.62, -p.size * 0.34, p.size * 0.52, p.size * 0.52, 0, p.size * 0.72);
+    ctx.bezierCurveTo(-p.size * 0.52, p.size * 0.52, -p.size * 0.62, -p.size * 0.34, 0, -p.size * 0.72);
     ctx.fill();
   } else if (mode === 'valentine') {
-    ctx.rotate(Math.sin(tick * 0.02 + p.wobblePhase) * 0.2);
-    ctx.globalAlpha = Math.min(0.75, p.alpha + 0.08);
-    const s = p.size * 0.58;
-    const grad = ctx.createLinearGradient(-s, -s, s, s);
-    grad.addColorStop(0, '#FCE7F3');
-    grad.addColorStop(0.5, '#F9A8D4');
-    grad.addColorStop(1, '#FB7185');
-    ctx.fillStyle = grad;
-    ctx.shadowColor = 'rgba(219, 39, 119, 0.22)';
-    ctx.shadowBlur = 7;
+    ctx.rotate(Math.sin(tick * 0.018 + p.wobblePhase) * 0.18);
+    const s = p.size * 0.54;
+    ctx.fillStyle = p.variant % 2 === 0 ? '#F9A8D4' : '#FDA4AF';
     ctx.beginPath();
     ctx.moveTo(0, s * 0.3);
-    ctx.bezierCurveTo(s * 0.85, -s * 0.5, s * 1.4, s * 0.6, 0, s * 1.35);
-    ctx.bezierCurveTo(-s * 1.4, s * 0.6, -s * 0.85, -s * 0.5, 0, s * 0.3);
+    ctx.bezierCurveTo(s * 0.85, -s * 0.5, s * 1.35, s * 0.6, 0, s * 1.32);
+    ctx.bezierCurveTo(-s * 1.35, s * 0.6, -s * 0.85, -s * 0.5, 0, s * 0.3);
     ctx.fill();
   } else if (mode === 'mid-autumn') {
     if (p.variant === 0) {
-      // Đèn trời (sky lantern) ấm áp thả nhẹ lên trên
-      ctx.globalAlpha = Math.min(0.75, p.alpha + 0.12);
-      const w = p.size * 0.72;
-      const h = p.size * 0.95;
-      const glow = ctx.createRadialGradient(0, h * 0.25, 1, 0, 0, h * 1.1);
-      glow.addColorStop(0, '#FEF08A');
-      glow.addColorStop(0.55, 'rgba(245, 158, 11, 0.75)');
-      glow.addColorStop(1, 'rgba(217, 119, 6, 0)');
-      ctx.fillStyle = glow;
+      const w = p.size * 0.68;
+      const h = p.size * 0.9;
+      ctx.fillStyle = '#FBBF24';
       ctx.beginPath();
       ctx.roundRect(-w / 2, -h / 2, w, h, 3);
       ctx.fill();
     } else {
-      const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(tick * 0.035 + p.wobblePhase));
+      const twinkle = 0.45 + 0.55 * Math.abs(Math.sin(tick * 0.03 + p.wobblePhase));
       ctx.globalAlpha = p.alpha * twinkle;
       ctx.fillStyle = '#FDE047';
-      ctx.shadowColor = 'rgba(251, 191, 36, 0.6)';
-      ctx.shadowBlur = 6;
       ctx.beginPath();
-      ctx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
+      ctx.arc(0, 0, p.size * 0.48, 0, Math.PI * 2);
       ctx.fill();
     }
   } else if (mode === 'halloween') {
-    ctx.globalAlpha = Math.min(0.78, p.alpha + 0.1);
     if (p.variant === 0) {
-      // Bóng dơi tí hon bay lượn nhẹ
-      ctx.rotate(Math.sin(tick * 0.05 + p.wobblePhase) * 0.25);
-      const s = p.size * 0.8;
-      ctx.fillStyle = 'rgba(88, 28, 135, 0.55)';
+      ctx.rotate(Math.sin(tick * 0.04 + p.wobblePhase) * 0.2);
+      const s = p.size * 0.78;
+      ctx.fillStyle = '#9333EA';
       ctx.beginPath();
       ctx.moveTo(-s, 0);
-      ctx.quadraticCurveTo(-s * 0.45, -s * 0.65, 0, -s * 0.12);
-      ctx.quadraticCurveTo(s * 0.45, -s * 0.65, s, 0);
-      ctx.quadraticCurveTo(s * 0.35, s * 0.2, 0, s * 0.32);
-      ctx.quadraticCurveTo(-s * 0.35, s * 0.2, -s, 0);
+      ctx.quadraticCurveTo(-s * 0.45, -s * 0.6, 0, -s * 0.1);
+      ctx.quadraticCurveTo(s * 0.45, -s * 0.6, s, 0);
+      ctx.quadraticCurveTo(s * 0.35, s * 0.18, 0, s * 0.3);
+      ctx.quadraticCurveTo(-s * 0.35, s * 0.18, -s, 0);
       ctx.fill();
     } else {
-      // Đốm lửa bokeh cam & tím huyền bí
-      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, p.size * 0.9);
-      const isViolet = p.variant === 1;
-      grad.addColorStop(0, isViolet ? '#E9D5FF' : '#FFEDD5');
-      grad.addColorStop(0.5, isViolet ? 'rgba(192, 132, 252, 0.7)' : 'rgba(251, 146, 60, 0.7)');
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grad;
+      ctx.fillStyle = p.variant === 1 ? '#C084FC' : '#FB923C';
       ctx.beginPath();
-      ctx.arc(0, 0, p.size * 0.9, 0, Math.PI * 2);
+      ctx.arc(0, 0, p.size * 0.62, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -270,49 +271,17 @@ function drawParticle(ctx: CanvasRenderingContext2D, p: Particle, mode: HolidayM
   ctx.restore();
 }
 
-function HolidayDecorOverlays({ mode }: { mode: HolidayMode }) {
+function HolidayAmbientAura({ mode }: { mode: HolidayMode }) {
   if (mode === 'christmas') {
     return (
-      <>
-        {/* Quầng sáng băng dịu trên cùng + dây đèn fairy-light mảnh sang trọng */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-24 opacity-60"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(254, 243, 199, 0.38) 0%, rgba(186, 230, 253, 0.14) 55%, transparent 100%)',
-          }}
-        />
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 1440 44"
-          preserveAspectRatio="none"
-          className="absolute inset-x-0 top-0 h-9 w-full opacity-70"
-        >
-          <path
-            d="M0 4 Q180 34 360 8 T720 10 T1080 10 T1440 6"
-            fill="none"
-            stroke="rgba(20, 67, 61, 0.22)"
-            strokeWidth="1.5"
-          />
-          {[120, 240, 360, 480, 600, 720, 840, 960, 1080, 1200, 1320].map((cx, i) => (
-            <g key={cx}>
-              <circle
-                cx={cx}
-                cy={i % 2 === 0 ? 18 : 13}
-                r="7"
-                fill={i % 3 === 0 ? 'rgba(253, 224, 71, 0.28)' : i % 3 === 1 ? 'rgba(186, 230, 253, 0.32)' : 'rgba(252, 165, 165, 0.28)'}
-              />
-              <circle
-                cx={cx}
-                cy={i % 2 === 0 ? 18 : 13}
-                r="2.6"
-                fill={i % 3 === 0 ? '#FDE047' : i % 3 === 1 ? '#BAE6FD' : '#FCA5A5'}
-              />
-            </g>
-          ))}
-        </svg>
-      </>
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 opacity-35"
+        style={{
+          background:
+            'radial-gradient(circle at 12% 10%, rgba(186, 230, 253, 0.24), transparent 34%), radial-gradient(circle at 88% 12%, rgba(254, 243, 199, 0.2), transparent 34%)',
+        }}
+      />
     );
   }
 
@@ -320,10 +289,10 @@ function HolidayDecorOverlays({ mode }: { mode: HolidayMode }) {
     return (
       <div
         aria-hidden="true"
-        className="absolute inset-0 opacity-55"
+        className="absolute inset-0 opacity-35"
         style={{
           background:
-            'radial-gradient(circle at 0% 0%, rgba(251, 113, 133, 0.18), transparent 36%), radial-gradient(circle at 100% 0%, rgba(250, 204, 21, 0.18), transparent 36%)',
+            'radial-gradient(circle at 0% 10%, rgba(251, 113, 133, 0.18), transparent 34%), radial-gradient(circle at 100% 10%, rgba(250, 204, 21, 0.18), transparent 34%)',
         }}
       />
     );
@@ -333,9 +302,10 @@ function HolidayDecorOverlays({ mode }: { mode: HolidayMode }) {
     return (
       <div
         aria-hidden="true"
-        className="absolute top-12 right-8 h-24 w-24 rounded-full opacity-40 shadow-[0_0_60px_rgba(251,191,36,0.5)] sm:h-28 sm:w-28"
+        className="absolute inset-0 opacity-35"
         style={{
-          background: 'radial-gradient(circle at 35% 35%, #FEF9C3, #FCD34D 62%, rgba(251,191,36,0.05))',
+          background:
+            'radial-gradient(circle at 90% 14%, rgba(251, 191, 36, 0.22), transparent 28%), radial-gradient(circle at 12% 84%, rgba(129, 140, 248, 0.14), transparent 36%)',
         }}
       />
     );
@@ -343,16 +313,14 @@ function HolidayDecorOverlays({ mode }: { mode: HolidayMode }) {
 
   if (mode === 'halloween') {
     return (
-      <>
-        <svg aria-hidden="true" viewBox="0 0 120 120" className="absolute top-0 left-0 h-28 w-28 opacity-20">
-          <path d="M0 0 L120 18 M0 0 L92 72 M0 0 L52 108 M0 0 L14 120" stroke="#7E22CE" strokeWidth="1" fill="none" />
-          <path d="M26 4 Q22 20 5 26 M52 8 Q44 40 9 52 M80 13 Q66 64 13 80" stroke="#9333EA" strokeWidth="0.9" fill="none" />
-        </svg>
-        <svg aria-hidden="true" viewBox="0 0 120 120" className="absolute top-0 right-0 h-28 w-28 -scale-x-100 opacity-20">
-          <path d="M0 0 L120 18 M0 0 L92 72 M0 0 L52 108 M0 0 L14 120" stroke="#EA580C" strokeWidth="1" fill="none" />
-          <path d="M26 4 Q22 20 5 26 M52 8 Q44 40 9 52 M80 13 Q66 64 13 80" stroke="#F97316" strokeWidth="0.9" fill="none" />
-        </svg>
-      </>
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 opacity-30"
+        style={{
+          background:
+            'radial-gradient(circle at 10% 14%, rgba(147, 51, 234, 0.16), transparent 34%), radial-gradient(circle at 90% 82%, rgba(234, 88, 12, 0.14), transparent 34%)',
+        }}
+      />
     );
   }
 
@@ -360,10 +328,10 @@ function HolidayDecorOverlays({ mode }: { mode: HolidayMode }) {
     return (
       <div
         aria-hidden="true"
-        className="absolute inset-0 opacity-45"
+        className="absolute inset-0 opacity-35"
         style={{
           background:
-            'radial-gradient(circle at 12% 14%, rgba(249, 168, 212, 0.2), transparent 34%), radial-gradient(circle at 88% 84%, rgba(253, 164, 175, 0.2), transparent 34%)',
+            'radial-gradient(circle at 12% 14%, rgba(249, 168, 212, 0.18), transparent 34%), radial-gradient(circle at 88% 84%, rgba(253, 164, 175, 0.18), transparent 34%)',
         }}
       />
     );
@@ -373,43 +341,14 @@ function HolidayDecorOverlays({ mode }: { mode: HolidayMode }) {
 }
 
 export function HolidayBackground() {
-  const { theme, setTheme } = useTheme();
+  const { theme } = useTheme();
+  const { holidayFxEnabled } = useHolidayFxControl();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const controlRef = useRef<HTMLDivElement>(null);
 
-  const [enabled, setEnabled] = useState<boolean>(() => {
-    const saved = localStorage.getItem(ENABLED_STORAGE_KEY);
-    return saved === null ? true : saved === 'true';
-  });
-
-  const [selection, setSelection] = useState<HolidaySelection>(() => {
-    const saved = localStorage.getItem(MODE_STORAGE_KEY) as HolidaySelection | null;
-    return saved && HOLIDAY_OPTIONS.some((o) => o.id === saved) ? saved : 'auto';
-  });
-
-  const [panelOpen, setPanelOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
-
-  useEffect(() => {
-    if (!panelOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (controlRef.current && !controlRef.current.contains(e.target as Node)) {
-        setPanelOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPanelOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [panelOpen]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
@@ -419,25 +358,16 @@ export function HolidayBackground() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  useEffect(() => {
-    localStorage.setItem(ENABLED_STORAGE_KEY, String(enabled));
-  }, [enabled]);
-
-  useEffect(() => {
-    localStorage.setItem(MODE_STORAGE_KEY, selection);
-  }, [selection]);
-
   const activeHoliday = useMemo<HolidayMode>(() => {
-    if (!enabled) return 'default';
-    if (selection !== 'auto') return selection;
+    if (!holidayFxEnabled) return 'default';
     const themeHoliday = mapThemeToHoliday(theme);
     if (themeHoliday) return themeHoliday;
     return detectHolidayByDate();
-  }, [enabled, selection, theme]);
+  }, [holidayFxEnabled, theme]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !enabled || activeHoliday === 'default' || reducedMotion) return;
+    if (!canvas || !holidayFxEnabled || activeHoliday === 'default' || reducedMotion) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -458,7 +388,8 @@ export function HolidayBackground() {
     resize();
     window.addEventListener('resize', resize);
 
-    const particleCount = width < 768 ? 26 : 36;
+    // Mật độ tinh tế 12–16 hạt, không dùng shadowBlur để giữ mượt 60fps
+    const particleCount = width < 768 ? 12 : 16;
     const particles = createParticles(particleCount, width, height, activeHoliday);
 
     let rafId = 0;
@@ -470,7 +401,7 @@ export function HolidayBackground() {
         ctx.clearRect(0, 0, width, height);
 
         for (const p of particles) {
-          p.x += p.vx + Math.sin(tick * 0.015 + p.wobblePhase) * 0.28 * p.depth;
+          p.x += p.vx + Math.sin(tick * 0.014 + p.wobblePhase) * 0.22 * p.depth;
           p.y += p.vy;
           p.rotation += p.vr;
 
@@ -495,109 +426,21 @@ export function HolidayBackground() {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [activeHoliday, enabled, reducedMotion]);
+  }, [activeHoliday, holidayFxEnabled, reducedMotion]);
 
-  const currentMeta =
-    HOLIDAY_OPTIONS.find((o) => o.id === (selection === 'auto' ? activeHoliday : selection)) ??
-    HOLIDAY_OPTIONS[0];
+  if (!holidayFxEnabled || activeHoliday === 'default') {
+    return null;
+  }
 
   return (
-    <>
-      {enabled && activeHoliday !== 'default' && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-40 overflow-hidden"
-          style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 40 }}
-        >
-          <HolidayDecorOverlays mode={activeHoliday} />
-          {!reducedMotion && (
-            <canvas ref={canvasRef} className="pointer-events-none block h-full w-full" />
-          )}
-        </div>
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+    >
+      <HolidayAmbientAura mode={activeHoliday} />
+      {!reducedMotion && (
+        <canvas ref={canvasRef} className="pointer-events-none block h-full w-full" />
       )}
-
-      {/* Nút điều khiển Hiệu ứng Lễ đặt gọn ngay phía trên nút Trợ lý AI ở góc dưới bên phải */}
-      <div ref={controlRef} className="fixed right-5 bottom-22 z-40 flex flex-col items-end gap-2">
-        {panelOpen && (
-          <div className="w-64 space-y-2.5 rounded-2xl border border-sand-border bg-white/95 p-3 shadow-2xl backdrop-blur">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-forest">
-                <Sparkles className="h-3.5 w-3.5 text-crimson" />
-                Hiệu ứng &amp; Nền Ngày lễ
-              </span>
-              <button
-                type="button"
-                onClick={() => setPanelOpen(false)}
-                aria-label="Đóng bảng hiệu ứng lễ"
-                className="rounded-full p-1 text-sage hover:text-forest"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setEnabled((v) => !v)}
-              className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs font-extrabold transition ${
-                enabled
-                  ? 'border-health-safe-border bg-health-safe-bg text-health-safe'
-                  : 'border-sand-border bg-cream text-sage'
-              }`}
-            >
-              <span className="inline-flex items-center gap-1.5">
-                {enabled ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                {enabled ? 'Đang bật hiệu ứng' : 'Đã tắt hiệu ứng'}
-              </span>
-              <span>{enabled ? 'ON' : 'OFF'}</span>
-            </button>
-
-            <div className="space-y-1">
-              <p className="text-[10px] font-extrabold tracking-wide text-sage uppercase">
-                Chọn ngày lễ:
-              </p>
-              <div className="grid gap-1">
-                {HOLIDAY_OPTIONS.map((opt) => {
-                  const active = selection === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        setSelection(opt.id);
-                        setEnabled(opt.id !== 'default');
-                        if (opt.themeId) {
-                          setTheme(opt.themeId);
-                        } else if (opt.id === 'default') {
-                          setTheme('berry');
-                        }
-                      }}
-                      className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-bold transition ${
-                        active
-                          ? 'bg-forest text-white'
-                          : 'bg-cream/80 text-forest hover:bg-pop-mint/50'
-                      }`}
-                    >
-                      <span aria-hidden="true">{opt.emoji}</span>
-                      <span className="truncate">{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={() => setPanelOpen((v) => !v)}
-          aria-expanded={panelOpen}
-          title={`Hiệu ứng lễ: ${currentMeta.shortLabel}`}
-          aria-label="Mở bảng bật tắt và chọn hiệu ứng ngày lễ"
-          className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-forest bg-white/95 text-lg shadow-lg backdrop-blur transition hover:scale-105 hover:bg-cream"
-        >
-          <span aria-hidden="true">{enabled && activeHoliday !== 'default' ? currentMeta.emoji : '✨'}</span>
-        </button>
-      </div>
-    </>
+    </div>
   );
 }

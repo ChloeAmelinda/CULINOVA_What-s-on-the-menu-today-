@@ -68,6 +68,7 @@ export function DishCard({
   const shouldReduceMotion = useReducedMotion();
   const blocked = dish.healthStatus === 'DANGER';
   const warn = dish.healthStatus === 'WARN';
+  const isBudget = (dish.estimatedCookPriceVnd ?? 999999) <= 25000;
 
   const displayPrice =
     mode === 'EAT_OUT' && dish.eatOutMinPriceVnd != null
@@ -76,70 +77,94 @@ export function DishCard({
         : formatVnd(dish.eatOutMinPriceVnd)
       : formatVnd(dish.estimatedCookPriceVnd ?? dish.eatOutMinPriceVnd);
 
-  const badgeText = blocked ? 'Dị ứng' : dish.representative ? 'Nổi bật' : (dish.estimatedCookPriceVnd ?? 999999) <= 25000 ? 'Tiết kiệm' : 'An toàn';
+  const showcaseStampText = blocked
+    ? 'Dị ứng'
+    : dish.representative
+      ? 'Nổi bật'
+      : isBudget
+        ? 'Tiết kiệm'
+        : 'An toàn';
+
+  const cardStampText = blocked
+    ? 'Dị ứng'
+    : dish.representative
+      ? 'Nổi bật'
+      : isBudget
+        ? 'Tiết kiệm'
+        : null;
+
+  const cuisineText = CUISINE_LABEL[dish.cuisineType] ?? dish.cuisineType;
+  const avgRating = Number(dish.avgRating ?? 0);
+  const reviewCount = Number(dish.reviewCount ?? 0);
 
   if (variant === 'showcase') {
-    const avgRating = Number(dish.avgRating ?? 0);
-    const reviewCount = Number(dish.reviewCount ?? 0);
     return (
       <Link
         to={`/dishes/${dish.id}`}
-        className="group flex w-52 shrink-0 flex-col items-center text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
+        className="group flex w-54 shrink-0 flex-col focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
       >
         <motion.div
-          whileHover={shouldReduceMotion ? undefined : { y: -4 }}
+          whileHover={shouldReduceMotion ? undefined : { y: -5 }}
           transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-          className="flex w-full flex-col items-center"
+          className="flex w-full flex-col"
         >
-          {/* Idle: cắt tròn gọn sát món ăn (composite scale, zero CLS); Hover/Focus: mở full khung ảnh vuông + hiện giá + pill Xem công thức */}
-          <div className="relative flex h-52 w-52 items-center justify-center">
+          {/* Khung ảnh cố định bo góc rounded-3xl full-bleed, chuyển động hover 100% GPU (scale, translateY, opacity) */}
+          <div className="relative h-54 w-54">
             <div
-              className={`relative flex h-52 w-52 scale-[0.85] items-center justify-center overflow-hidden rounded-[104px] bg-cream shadow-[0_14px_24px_-8px_rgba(20,67,61,0.22)] transition-[transform,border-radius,background-color,box-shadow] duration-300 ease-out group-hover:scale-100 group-hover:rounded-2xl group-hover:shadow-xl group-focus-visible:scale-100 group-focus-visible:rounded-2xl group-focus-visible:shadow-xl motion-reduce:transition-none ${pickHoverBg(dish)}`}
+              className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-3xl border border-sand-border bg-cream shadow-[var(--shadow-card)] transition-shadow duration-300 group-hover:shadow-[var(--shadow-card-hover)] group-focus-visible:shadow-[var(--shadow-card-hover)] motion-reduce:transition-none ${pickHoverBg(dish)}`}
             >
               {dish.imageUrl ? (
                 <img
                   src={dish.imageUrl}
                   alt={dish.name}
                   loading="lazy"
-                  className={`h-full w-full scale-100 object-cover transition-transform duration-300 ease-out group-hover:scale-[1.06] group-focus-visible:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${blocked ? 'opacity-50 grayscale' : ''}`}
+                  className={`h-full w-full object-cover will-change-transform transition-transform duration-300 ease-out group-hover:scale-[1.06] group-focus-visible:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${blocked ? 'opacity-50 grayscale' : ''}`}
                 />
               ) : (
-                <span className={`text-7xl transition-transform duration-300 ease-out group-hover:scale-110 motion-reduce:transition-none ${blocked ? 'opacity-50 grayscale' : ''}`}>
+                <span
+                  className={`text-7xl transition-transform duration-300 ease-out group-hover:scale-110 motion-reduce:transition-none ${blocked ? 'opacity-50 grayscale' : ''}`}
+                >
                   {pickEmoji(dish)}
                 </span>
               )}
 
-              {/* Giá tiền: luôn hiện gọn trên mobile cảm ứng, và nổi lên khi hover/focus trên desktop */}
-              <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-black text-forest opacity-100 shadow-md transition-[transform,opacity] duration-200 md:-translate-y-2 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-visible:translate-y-0 md:group-focus-visible:opacity-100 motion-reduce:transition-none">
+              {/* Scrim nhẹ ở đáy khi hover để nút Xem công thức nổi rõ trên ảnh sáng */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 via-black/15 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+              />
+
+              {/* Giá tiền luôn hiển thị nổi bật để người dùng quét ngân sách trong < 1 giây */}
+              <span className="pointer-events-none absolute top-3 left-3 rounded-full border border-sand-border/60 bg-white/95 px-3 py-1 text-xs font-black tabular-nums text-forest shadow-sm backdrop-blur-xs">
                 {displayPrice}
               </span>
 
-              {/* Nút Pill CTA dưới đáy ảnh: chỉ hiển thị khi hover/focus */}
-              <span className="pointer-events-none absolute inset-x-3 bottom-3 translate-y-3 rounded-full bg-forest px-3 py-2 text-center text-xs font-extrabold text-white opacity-0 shadow-lg transition-[transform,opacity] duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transition-none">
+              {/* Pill CTA trượt mượt khi hover/focus */}
+              <span className="pointer-events-none absolute inset-x-3 bottom-3 translate-y-2.5 rounded-full bg-forest px-3.5 py-2 text-center text-xs font-extrabold text-white opacity-0 shadow-lg transition-[transform,opacity] duration-200 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transition-none">
                 {blocked ? 'Xem món thay thế' : 'Xem công thức'}
               </span>
             </div>
 
-            {/* Tem răng cưa xanh lục góc trên phải giống Olipop "Sale" */}
+            {/* 1 tem răng cưa tinh tế ở góc trên phải, gọn gàng không che ảnh món */}
             <span
-              className={`stamp pointer-events-none absolute top-1 right-1 z-10 flex h-13 w-13 rotate-12 items-center justify-center p-1 text-center text-[10px] leading-tight font-extrabold text-white shadow-sm transition-transform duration-200 group-hover:rotate-0 group-focus-visible:rotate-0 motion-reduce:transition-none ${
+              className={`stamp pointer-events-none absolute -top-2 -right-2 z-10 flex h-11 w-11 rotate-12 items-center justify-center p-1 text-center text-[9.5px] leading-tight font-black text-white shadow-sm transition-transform duration-200 group-hover:rotate-0 group-focus-visible:rotate-0 motion-reduce:transition-none ${
                 blocked ? 'bg-health-danger' : 'bg-badge-teal'
               }`}
             >
-              {badgeText}
+              {showcaseStampText}
             </span>
           </div>
 
-          {/* Tên món, đánh giá sao gọn ngay dưới tên món & dòng phụ ngắn */}
-          <div className="mt-3 flex flex-col items-center gap-1 px-1">
-            <h3 title={dish.name} className="font-display line-clamp-1 text-base leading-snug font-black text-forest transition-colors duration-200">
+          {/* Tên món (.heading-ui), đánh giá sao & dòng phụ gọn */}
+          <div className="mt-3 flex flex-col items-start gap-1 px-1 text-left">
+            <h3 title={dish.name} className="heading-ui line-clamp-1 w-full text-[15px] text-forest">
               {dish.name}
             </h3>
             <StarRating mode="readOnly" compact size="xs" value={avgRating} reviewCount={reviewCount} />
-            <span className="text-[11px] font-bold text-sage">
-              {dish.itemType === 'DRINK' ? 'Đồ uống' : `Món ${CUISINE_LABEL[dish.cuisineType] ?? dish.cuisineType}`}
-              {dish.prepTimeMins != null ? ` • ${dish.prepTimeMins} phút` : ''}
-              {warn ? ' • Lưu ý bệnh lý' : ''}
+            <span className="line-clamp-1 text-[11px] font-semibold text-sage">
+              {dish.itemType === 'DRINK' ? 'Đồ uống' : `Món ${cuisineText}`}
+              {dish.prepTimeMins != null ? ` · ${dish.prepTimeMins} phút` : ''}
+              {warn && <span className="font-bold text-health-warn"> · Lưu ý bệnh lý</span>}
             </span>
           </div>
         </motion.div>
@@ -147,98 +172,122 @@ export function DishCard({
     );
   }
 
+  const allergenTitle = dish.allergenWarnings
+    .map((w) => `${w.tagName} (${w.matchedIngredients.join(', ')})`)
+    .join('; ');
+  const allergenShort = dish.allergenWarnings.map((w) => w.tagName).join(', ');
+
+  const conditionTitle = dish.conditionWarnings
+    .map((w) => `${w.tagName} (${w.matchedIngredients.join(', ')})`)
+    .join('; ');
+  const conditionShort = dish.conditionWarnings.map((w) => w.tagName).join(', ');
+
   return (
     <Link
       to={`/dishes/${dish.id}`}
-      className={`group relative flex rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${compact ? 'w-64 shrink-0' : 'w-full'}`}
+      className={`group relative flex rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${compact ? 'w-68 shrink-0' : 'w-full'}`}
     >
       <motion.div
         whileHover={shouldReduceMotion ? undefined : { y: -4 }}
         transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-        className="flex w-full flex-col overflow-hidden rounded-2xl border border-sand-border bg-white shadow-2xs transition-[box-shadow,border-color,background-color] duration-200 group-hover:border-forest/35 group-hover:shadow-lg group-focus-visible:shadow-lg motion-reduce:transition-none"
+        className="surface-card surface-card-interactive flex w-full flex-col overflow-hidden group-hover:border-forest/35 group-focus-visible:border-forest/45 motion-reduce:transition-none"
       >
-        {/* Khung ảnh thật chuẩn Olipop + tem răng cưa + nút pill hover nằm gọn bên trong */}
-        <div className={`relative flex h-48 items-center justify-center overflow-hidden bg-cream transition-colors duration-300 motion-reduce:transition-none ${pickHoverBg(dish)}`}>
+        {/* Khung ảnh món ăn giảm nhiễu overlay: 1 pill góc trên trái + tem gọn góc trên phải chỉ khi nổi bật/tiết kiệm/dị ứng */}
+        <div
+          className={`relative flex h-48 items-center justify-center overflow-hidden bg-cream transition-colors duration-300 motion-reduce:transition-none ${pickHoverBg(dish)}`}
+        >
           {dish.imageUrl ? (
             <img
               src={dish.imageUrl}
               alt={dish.name}
               loading="lazy"
-              className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${blocked ? 'opacity-50 grayscale' : ''}`}
+              className={`h-full w-full object-cover will-change-transform transition-transform duration-300 ease-out group-hover:scale-[1.06] group-focus-visible:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${blocked ? 'opacity-50 grayscale' : ''}`}
             />
           ) : (
-            <span className={`text-6xl transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${blocked ? 'opacity-50 grayscale' : ''}`}>
+            <span
+              className={`text-6xl transition-transform duration-300 ease-out group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${blocked ? 'opacity-50 grayscale' : ''}`}
+            >
               {pickEmoji(dish)}
             </span>
           )}
-          <span
-            className={`stamp absolute top-3 right-3 flex h-14 w-14 rotate-12 items-center justify-center p-1 text-center text-[11px] leading-tight font-extrabold text-white shadow-sm transition-transform duration-200 group-hover:rotate-0 group-focus-visible:rotate-0 motion-reduce:transition-none ${
-              blocked ? 'bg-health-danger' : 'bg-badge-teal'
-            }`}
-          >
-            {badgeText}
-          </span>
-          <div className="absolute top-3 left-3 flex items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-extrabold text-forest shadow-2xs">
-              <CategorySticker type={dish.itemType} className="h-3.5 w-3.5" />
-              {dish.itemType === 'DRINK' ? 'Đồ uống' : 'Món ăn'}
-            </span>
-            <span className="rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-bold text-sage shadow-2xs">
-              {CUISINE_LABEL[dish.cuisineType] ?? dish.cuisineType}
-            </span>
-          </div>
 
-          <span className="pointer-events-none absolute inset-x-3 bottom-2.5 translate-y-4 rounded-full bg-forest px-4 py-2 text-center text-xs font-extrabold text-white opacity-0 shadow-lg transition-[transform,opacity] duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transition-none">
+          {/* Scrim nhẹ ở đáy khi hover */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 via-black/15 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+          />
+
+          {/* 1 pill gọn góc trên trái kết hợp Loại + Ẩm thực */}
+          <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-sand-border/60 bg-white/95 px-2.5 py-1 text-[11px] font-extrabold text-forest shadow-2xs backdrop-blur-xs">
+            <CategorySticker type={dish.itemType} className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              {dish.itemType === 'DRINK' ? 'Đồ uống' : 'Món ăn'} · {cuisineText}
+            </span>
+          </span>
+
+          {/* Góc trên phải: chỉ hiện tem gọn khi blocked, Nổi bật hoặc Tiết kiệm */}
+          {cardStampText && (
+            <span
+              className={`stamp pointer-events-none absolute top-2.5 right-2.5 flex h-12 w-12 rotate-12 items-center justify-center p-1 text-center text-[10px] leading-tight font-black text-white shadow-sm transition-transform duration-200 group-hover:rotate-0 group-focus-visible:rotate-0 motion-reduce:transition-none ${
+                blocked ? 'bg-health-danger' : 'bg-badge-teal'
+              }`}
+            >
+              {cardStampText}
+            </span>
+          )}
+
+          {/* Pill CTA trượt lên khi hover/focus */}
+          <span className="pointer-events-none absolute inset-x-3 bottom-3 translate-y-3 rounded-full bg-forest px-4 py-2 text-center text-xs font-extrabold text-white opacity-0 shadow-lg transition-[transform,opacity] duration-200 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transition-none">
             {blocked ? 'Xem cảnh báo & món thay thế' : 'Xem công thức & Shopping List'}
           </span>
         </div>
 
-        <div className="flex flex-1 flex-col gap-2 p-4">
-          <h3 title={dish.name} className="font-display line-clamp-1 text-lg leading-snug font-black text-forest">
+        {/* Phân tầng thân thẻ sạch sẽ: Tên món → Sao & Thời gian nấu → Đèn sức khỏe (1 dòng gọn) → Dải giá nổi bật */}
+        <div className="flex flex-1 flex-col gap-2.5 p-4">
+          <h3 title={dish.name} className="heading-ui line-clamp-1 text-base text-forest">
             {dish.name}
           </h3>
-          <StarRating
-            mode="readOnly"
-            compact
-            size="xs"
-            value={Number(dish.avgRating ?? 0)}
-            reviewCount={Number(dish.reviewCount ?? 0)}
-          />
-          <div className="flex items-center gap-3 text-xs text-sage">
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-sage">
+            <StarRating mode="readOnly" compact size="xs" value={avgRating} reviewCount={reviewCount} />
             {dish.prepTimeMins != null && (
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1 font-semibold">
+                <Clock className="h-3.5 w-3.5 shrink-0" />
                 {dish.prepTimeMins} phút
               </span>
             )}
-            <span className="truncate">bởi {dish.authorName}</span>
           </div>
 
-          {/* Đèn sức khỏe chuẩn SRS (BR-04 / BR-08) */}
+          {/* Đèn sức khỏe 1 dòng gọn dùng token bg-health-*-bg chuẩn Light & Dark Mode (BR-04 / BR-08) */}
           {blocked ? (
-            <div className="inline-flex items-start gap-1.5 rounded-xl border border-health-danger-border bg-health-danger-bg px-2.5 py-1.5 text-xs font-bold text-health-danger">
-              <Ban className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>
-                Chứa chất dị ứng: {dish.allergenWarnings.map((w) => `${w.tagName} (${w.matchedIngredients.join(', ')})`).join('; ')}
-              </span>
+            <div
+              title={`Chứa chất dị ứng: ${allergenTitle}`}
+              className="flex items-center gap-1.5 rounded-xl border border-health-danger-border bg-health-danger-bg px-2.5 py-1.5 text-xs font-bold text-health-danger"
+            >
+              <Ban className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Dị ứng: {allergenShort}</span>
             </div>
           ) : warn ? (
-            <div className="inline-flex items-start gap-1.5 rounded-xl border border-health-warn-border bg-health-warn-bg px-2.5 py-1.5 text-xs font-bold text-health-warn">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>
-                Lưu ý {dish.conditionWarnings.map((w) => w.tagName).join(', ')} ({dish.conditionWarnings.flatMap((w) => w.matchedIngredients).slice(0, 2).join(', ')})
-              </span>
+            <div
+              title={`Lưu ý bệnh lý: ${conditionTitle}`}
+              className="flex items-center gap-1.5 rounded-xl border border-health-warn-border bg-health-warn-bg px-2.5 py-1.5 text-xs font-bold text-health-warn"
+            >
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Lưu ý: {conditionShort}</span>
             </div>
           ) : (
             <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-health-safe-border bg-health-safe-bg px-2.5 py-1 text-xs font-bold text-health-safe">
-              <ShieldCheck className="h-3.5 w-3.5" />
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
               <span>An toàn với hồ sơ</span>
             </div>
           )}
 
-          <div className="mt-auto pt-2">
-            <p className="text-[11px] font-semibold text-sage">{mode === 'EAT_OUT' ? 'Ăn / Uống ngoài' : 'Tự nấu / Tự pha'}</p>
-            <p className="text-lg font-extrabold text-forest">{displayPrice}</p>
+          {/* Dải giá nổi bật dưới đáy */}
+          <div className="mt-auto flex items-baseline justify-between gap-2 border-t border-sand-border/75 pt-3">
+            <span className="text-[11px] font-semibold text-sage">
+              {mode === 'EAT_OUT' ? 'Ăn / Uống ngoài' : 'Tự nấu / Tự pha'}
+            </span>
+            <span className="text-base font-black tabular-nums text-forest">{displayPrice}</span>
           </div>
         </div>
       </motion.div>

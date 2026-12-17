@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Coins,
   HeartPulse,
   RotateCcw,
@@ -14,8 +15,8 @@ import { dishApi, type DishCardDto } from '../api/client';
 import { DishCard } from '../components/DishCard';
 import { SiteReviewSection } from '../components/SiteReviewSection';
 import {
-  getHeroBoxPalette,
-  HolidayHeroCharacters,
+  getHeroEditorialPalette,
+  HolidayHeroAccent,
 } from '../components/illustrations/HolidayHeroArt';
 import { SparkleBurst, WaveDivider } from '../components/illustrations/OlipopIllustrations';
 import { useCurrency } from '../context/CurrencyContext';
@@ -28,19 +29,19 @@ const STEPS = [
     Icon: Coins,
     title: 'Nhập ngân sách',
     text: 'Chọn số tiền và tiền tệ (VNĐ, USD, JPY, KRW). Tỷ giá đồng bộ tự động qua ExchangeRate-API.',
-    bg: 'bg-pop-honey',
+    badgeBg: 'bg-pop-honey',
   },
   {
     Icon: HeartPulse,
     title: 'Khai báo sức khỏe',
     text: 'Chọn dị ứng và bệnh lý nền. Món chứa thành phần gây dị ứng sẽ được lọc sạch khỏi danh sách của bạn.',
-    bg: 'bg-pop-rose',
+    badgeBg: 'bg-pop-rose',
   },
   {
     Icon: Shuffle,
     title: 'Quay Random',
     text: 'Vòng quay chọn giúp bạn một món vừa túi tiền, hoặc "bẻ lái" sang tự nấu để rẻ hơn.',
-    bg: 'bg-pop-mint',
+    badgeBg: 'bg-pop-mint',
   },
 ] as const;
 
@@ -112,10 +113,16 @@ const HERO_ITEM_VARIANTS = {
   },
 } as const;
 
+const LIGHT_SUNBURST_GRADIENT =
+  'conic-gradient(from 0deg, #FDE68A 0 24deg, #FFF9F2 24deg 25.5deg, #BFDBFE 25.5deg 62deg, #FFF9F2 62deg 63.5deg, #FBCFE8 63.5deg 98deg, #FFF9F2 98deg 99.5deg, #A7F3D0 99.5deg 136deg, #FFF9F2 136deg 137.5deg, #FED7AA 137.5deg 172deg, #FFF9F2 172deg 173.5deg, #FDE68A 173.5deg 212deg, #FFF9F2 212deg 213.5deg, #BFDBFE 213.5deg 250deg, #FFF9F2 250deg 251.5deg, #FBCFE8 251.5deg 290deg, #FFF9F2 290deg 291.5deg, #A7F3D0 291.5deg 326deg, #FFF9F2 326deg 327.5deg, #FED7AA 327.5deg 358.5deg, #FFF9F2 358.5deg 360deg)';
+
+const DARK_SUNBURST_GRADIENT =
+  'conic-gradient(from 0deg, rgba(253, 224, 71, 0.28) 0 24deg, #162624 24deg 25.5deg, rgba(96, 165, 250, 0.26) 25.5deg 62deg, #162624 62deg 63.5deg, rgba(244, 114, 182, 0.26) 63.5deg 98deg, #162624 98deg 99.5deg, rgba(52, 211, 153, 0.28) 99.5deg 136deg, #162624 136deg 137.5deg, rgba(251, 146, 60, 0.26) 137.5deg 172deg, #162624 172deg 173.5deg, rgba(253, 224, 71, 0.28) 173.5deg 212deg, #162624 212deg 213.5deg, rgba(96, 165, 250, 0.26) 213.5deg 250deg, #162624 250deg 251.5deg, rgba(244, 114, 182, 0.26) 251.5deg 290deg, #162624 290deg 291.5deg, rgba(52, 211, 153, 0.28) 291.5deg 326deg, #162624 326deg 327.5deg, rgba(251, 146, 60, 0.26) 327.5deg 358.5deg, #162624 358.5deg 360deg)';
+
 export function HomePage() {
   const shouldReduceMotion = useReducedMotion();
   const { theme, currentTheme, resolvedColorMode } = useTheme();
-  const heroBox = getHeroBoxPalette(theme);
+  const heroEditorial = getHeroEditorialPalette(theme);
   const { formatVnd } = useCurrency();
   const {
     allergyTagIds,
@@ -130,9 +137,20 @@ export function HomePage() {
   const [fetchedKey, setFetchedKey] = useState('');
   const [loadError, setLoadError] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
+  const [slowQueryKey, setSlowQueryKey] = useState('');
 
   const queryKey = `${itemType}|${cuisineType}|${allergyTagIds.join(',')}|${conditionTagIds.join(',')}|${reloadTick}`;
   const loading = profileLoading || fetchedKey !== queryKey;
+  const slowLoading = loading && slowQueryKey === queryKey;
+  const isDark = resolvedColorMode === 'dark';
+
+  useEffect(() => {
+    if (!loading) return;
+    const timer = window.setTimeout(() => {
+      setSlowQueryKey(queryKey);
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [loading, queryKey]);
 
   useEffect(() => {
     if (profileLoading) return;
@@ -156,7 +174,7 @@ export function HomePage() {
       .catch(() => {
         if (!active) return;
         setLoadError(
-          'Không tải được thực đơn từ Backend — hãy kiểm tra Backend cổng 8090 rồi tải lại trang.',
+          'Máy chủ đang khởi động hoặc tạm gián đoạn kết nối. Vui lòng đợi vài giây rồi bấm Thử lại.',
         );
       })
       .finally(() => {
@@ -190,10 +208,10 @@ export function HomePage() {
 
   return (
     <div className="w-full overflow-x-clip">
-      {/* FULL-BLEED OLIPOP HERO: Cột trái căn giữa chữ trắng & CTA, Cột phải Hộp quà Pop-Art + Ảnh món ăn thật */}
+      {/* FULL-BLEED OLIPOP EDITORIAL HERO: Cột trái thông điệp & CTA, Cột phải bố cục ảnh món ăn xếp lớp tinh tế */}
       <section aria-label="Giới thiệu Culinova" className="relative overflow-hidden">
         <div className="grid md:grid-cols-2">
-          {/* Cột trái: Nền động --hero-left, bố cục căn giữa chuẩn Olipop */}
+          {/* Cột trái: Nền động --hero-left */}
           <div
             className="relative flex flex-col items-center justify-center gap-5 px-6 pt-12 pb-20 text-center text-white transition-colors duration-500 sm:px-10 md:px-14 md:pt-16 md:pb-24"
             style={{ backgroundColor: 'var(--hero-left)' }}
@@ -223,7 +241,7 @@ export function HomePage() {
             >
               <motion.span
                 variants={HERO_ITEM_VARIANTS}
-                className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-black/15 px-3.5 py-1 text-xs font-extrabold tracking-wide text-white uppercase"
+                className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-black/15 px-3.5 py-1 text-xs font-extrabold tracking-wide text-white uppercase backdrop-blur-xs"
               >
                 <SparkleBurst className="h-3.5 w-3.5" color="var(--cta-bg)" />
                 {currentTheme.group === 'holiday'
@@ -242,7 +260,7 @@ export function HomePage() {
 
               <motion.p
                 variants={HERO_ITEM_VARIANTS}
-                className="max-w-md text-sm leading-relaxed text-white/95 sm:text-base"
+                className="max-w-md text-sm leading-relaxed text-white/90 sm:text-base"
               >
                 40+ món Việt–Á–Âu &amp; đồ uống khớp ngân sách của bạn, lọc cứng dị ứng 100% và cảnh báo bệnh lý nền tức thì.
               </motion.p>
@@ -282,170 +300,89 @@ export function HomePage() {
             </motion.div>
           </div>
 
-          {/* Cột phải: Hộp quà & Nhân vật Lễ hội + Ảnh đồ ăn thật */}
+          {/* Cột phải: Bố cục ảnh món ăn xếp lớp Editorial sang trọng & gọn mắt */}
           <div
-            className="relative flex min-h-[390px] items-end justify-center overflow-hidden px-6 pt-12 pb-12 transition-colors duration-500 md:min-h-[500px] md:pt-14 md:pb-14"
+            className="relative flex min-h-[410px] items-center justify-center overflow-hidden px-6 pt-10 pb-20 transition-colors duration-500 sm:px-10 md:min-h-[500px] md:pt-12 md:pb-24"
             style={{ backgroundColor: 'var(--hero-right)' }}
           >
-            {/* Hạt sao & chấm tuyết rải nhẹ chuẩn phong cách Olipop Holiday */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-              <span className="absolute top-[12%] left-[14%] h-2 w-2 rounded-full bg-white/85" />
-              <span className="absolute top-[24%] left-[26%] h-1.5 w-1.5 rounded-full bg-white/75" />
-              <span className="absolute top-[16%] right-[18%] h-2 w-2 rounded-full bg-white/85" />
-              <span className="absolute top-[36%] right-[12%] h-1.5 w-1.5 rounded-full bg-white/80" />
-              <span className="absolute top-[48%] left-[10%] h-2 w-2 rounded-full bg-white/75" />
-            </div>
-
-            <motion.div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-14 left-10 z-10 md:top-16 md:left-14"
-              animate={shouldReduceMotion ? undefined : { rotate: [0, 14, -8, 0], y: [0, -6, 0] }}
-              transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              <SparkleBurst className="h-9 w-9 md:h-11 md:w-11" color="#FFFFFF" />
-            </motion.div>
-
-            <motion.div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-16 right-8 z-10 md:top-20 md:right-12"
-              animate={shouldReduceMotion ? undefined : { rotate: [0, -14, 10, 0], y: [0, 6, 0] }}
-              transition={{ duration: 6.2, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              <SparkleBurst className="h-10 w-10 md:h-12 md:w-12" color="#FFFFFF" />
-            </motion.div>
-
-            {/* Đồi nền & Nhân vật lễ hội (Ông già Noel + Cây thông / Bộ xương + Bí ngô / Tết / Trung Thu / Valentine) */}
+            {/* Vầng sáng studio dịu phía sau cụm ảnh */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-12 -bottom-6 -left-12 h-32 rounded-t-[100%] opacity-95 transition-colors duration-500 md:h-36"
-              style={{ backgroundColor: heroBox.hillColor }}
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background: `radial-gradient(circle at 52% 48%, ${heroEditorial.glowColor}, transparent 64%)`,
+              }}
             />
-            <HolidayHeroCharacters theme={theme} />
 
-            {/* Khung Hộp quà & Món ăn thật */}
+            {/* 1–2 họa tiết vector nét mảnh tinh tế theo chủ đề */}
+            <HolidayHeroAccent theme={theme} />
+
+            {/* Cụm ảnh Editorial xếp lớp 3 món thật + 1 badge giá + 1 tem Lọc dị ứng 100% */}
             <motion.div
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 20, scale: 0.95 }}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.5, delay: 0.1, ease: EASE_OUT }}
-              className="relative z-10 flex w-full max-w-[380px] flex-col items-center pb-3"
+              transition={{ duration: 0.5, delay: 0.08, ease: EASE_OUT }}
+              className="relative z-10 w-full max-w-[420px]"
             >
-              {/* Nhóm nắp hộp quà mở nghiêng + 2 ảnh món ăn thật nhô ra từ trong hộp */}
-              <div className="relative flex h-44 w-full items-end justify-center sm:h-48">
-                {/* Nắp hộp quà nghiêng phía sau đổi màu theo Lễ */}
-                <div
-                  aria-hidden="true"
-                  className="absolute top-3 left-1/2 z-0 h-11 w-[268px] -translate-x-1/2 -rotate-12 rounded-xl shadow-lg sm:w-[300px]"
-                  style={{
-                    backgroundImage: `repeating-linear-gradient(90deg, ${heroBox.stripeA} 0 18px, ${heroBox.stripeB} 18px 34px)`,
-                  }}
-                >
-                  {/* Nơ trên nắp hộp */}
-                  <div className="absolute -top-6 left-1/2 flex -translate-x-1/2 items-end gap-0.5">
-                    <span
-                      className="h-7 w-9 -rotate-18 rounded-full border-4"
-                      style={{ backgroundColor: heroBox.ribbonColor, borderColor: heroBox.bowBorder }}
-                    />
-                    <span
-                      className="h-7 w-9 rotate-18 rounded-full border-4"
-                      style={{ backgroundColor: heroBox.ribbonColor, borderColor: heroBox.bowBorder }}
-                    />
-                  </div>
-                </div>
-
-                {/* Món ăn thật bên trái: Phở bò tái */}
-                <motion.div
-                  animate={shouldReduceMotion ? undefined : { y: [0, -6, 0] }}
-                  transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
-                  className="relative z-10 -mr-4 translate-y-6 -rotate-8 sm:-mr-3"
-                >
-                  <div className="h-40 w-32 overflow-hidden rounded-t-3xl rounded-b-xl border-4 border-white bg-white shadow-2xl sm:h-44 sm:w-36">
-                    <img
-                      src="/images/dishes/pho-bo.jpg"
-                      alt="Phở bò tái nóng hổi"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                </motion.div>
-
-                {/* Đồ uống thật bên phải: Matcha Latte */}
-                <motion.div
-                  animate={shouldReduceMotion ? undefined : { y: [0, 5, 0] }}
-                  transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
-                  className="relative z-10 -ml-4 translate-y-6 rotate-6 sm:-ml-3"
-                >
-                  <div className="h-40 w-32 overflow-hidden rounded-t-3xl rounded-b-xl border-4 border-white bg-white shadow-2xl sm:h-44 sm:w-36">
-                    <img
-                      src="/images/dishes/matcha-latte.jpg"
-                      alt="Matcha Latte sữa tươi"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                </motion.div>
-              </div>
-
-              {/* Thân hộp quà sọc đứng đổi màu theo lễ */}
-              <div
-                className="relative z-20 flex h-44 w-[276px] flex-col items-center justify-center rounded-b-2xl border-t-4 px-4 shadow-2xl sm:h-48 sm:w-[310px]"
-                style={{
-                  borderColor: heroBox.rimColor,
-                  backgroundImage: `repeating-linear-gradient(90deg, ${heroBox.stripeA} 0 18px, ${heroBox.stripeB} 18px 34px)`,
-                }}
-              >
-                {/* Ruy băng dọc chính giữa hộp quà */}
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-y-0 left-1/2 w-10 -translate-x-1/2 shadow-inner sm:w-12"
-                  style={{ backgroundColor: heroBox.ribbonColor }}
-                />
-
-                {/* Sticker chữ nổi kiểu Olipop */}
-                <div className="relative z-10 -rotate-3 text-center">
+              {/* Điểm nhấn lễ hội gọn đẹp (chỉ hiện ở 5 chủ đề Ngày lễ) */}
+              {heroEditorial.holidayBadge && (
+                <div className="mb-3 flex justify-center md:justify-start">
                   <span
-                    className="font-display block text-2xl leading-[1.08] font-black sm:text-3xl"
+                    className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold shadow-md"
                     style={{
-                      color: heroBox.stickerText,
-                      paintOrder: 'stroke fill',
-                      WebkitTextStroke: `10px ${heroBox.stickerStroke}`,
-                      filter: 'drop-shadow(0 4px 0 rgba(20, 67, 61, 0.28))',
+                      backgroundColor: heroEditorial.holidayBadge.bg,
+                      color: heroEditorial.holidayBadge.ink,
                     }}
                   >
-                    {heroBox.stickerLine1}
-                    <br />
-                    {heroBox.stickerLine2}
+                    <span aria-hidden="true">{heroEditorial.holidayBadge.emoji}</span>
+                    <span>{heroEditorial.holidayBadge.label}</span>
                   </span>
                 </div>
+              )}
 
-                {/* Tem răng cưa góc trên phải hộp quà */}
-                <motion.span
-                  animate={shouldReduceMotion ? undefined : { y: [0, -4, 0], rotate: [12, 16, 12] }}
-                  transition={{ duration: 4.6, repeat: Infinity, ease: 'easeInOut' }}
-                  className="stamp absolute -top-6 -right-5 z-30 flex h-20 w-20 items-center justify-center p-2 text-center text-[11px] leading-tight font-black text-white shadow-lg sm:h-22 sm:w-22 sm:text-xs"
-                  style={{ backgroundColor: heroBox.stampBg }}
-                >
-                  {heroBox.stampText}
-                </motion.span>
+              <div className="relative mx-auto h-[310px] w-full max-w-[390px] sm:h-[348px]">
+                {/* Ảnh chính: Phở bò tái (trái, cao & nổi bật nhất) */}
+                <div className="absolute top-3 left-0 z-10 h-[256px] w-[62%] overflow-hidden rounded-3xl border-2 border-white/85 bg-white shadow-[0_24px_48px_-14px_rgba(0,0,0,0.45)] sm:h-[290px]">
+                  <img
+                    src="/images/dishes/pho-bo.jpg"
+                    alt="Phở bò tái nóng hổi"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
 
-                {/* Pill giá nhỏ góc dưới trái */}
-                <motion.span
-                  animate={shouldReduceMotion ? undefined : { y: [0, 3, 0] }}
-                  transition={{ duration: 4.0, repeat: Infinity, ease: 'easeInOut' }}
-                  className="absolute -bottom-3 -left-4 z-30 rounded-full border-2 border-white bg-[#FFF9F2] px-3.5 py-1.5 text-xs font-black text-[#14433D] shadow-md"
-                >
-                  Chỉ từ {formatVnd(25000)}
-                </motion.span>
+                {/* Ảnh xếp lớp 2: Matcha Latte (trên phải) */}
+                <div className="absolute top-0 right-0 z-20 h-[156px] w-[46%] overflow-hidden rounded-3xl border-2 border-white/90 bg-white shadow-[0_20px_40px_-12px_rgba(0,0,0,0.42)] sm:h-[176px]">
+                  <img
+                    src="/images/dishes/matcha-latte.jpg"
+                    alt="Matcha Latte sữa tươi"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
 
-                {/* Ảnh tròn Trà đào cam sả nổi bật góc dưới phải giống chùm nho Olipop */}
-                <motion.div
-                  animate={shouldReduceMotion ? undefined : { y: [0, -4, 0], rotate: [6, 9, 6] }}
-                  transition={{ duration: 5.0, repeat: Infinity, ease: 'easeInOut' }}
-                  className="absolute -right-6 -bottom-4 z-30 h-20 w-20 overflow-hidden rounded-full border-4 border-white bg-white shadow-xl sm:h-24 sm:w-24"
-                >
+                {/* Ảnh xếp lớp 3: Trà đào cam sả (dưới phải) */}
+                <div className="absolute right-3 bottom-2 z-20 h-[132px] w-[42%] overflow-hidden rounded-3xl border-2 border-white/90 bg-white shadow-[0_18px_36px_-10px_rgba(0,0,0,0.4)] sm:h-[148px]">
                   <img
                     src="/images/dishes/tra-dao-cam-sa.jpg"
                     alt="Trà đào cam sả thanh mát"
                     className="h-full w-full object-cover"
                   />
-                </motion.div>
+                </div>
+
+                {/* 1 tem răng cưa duy nhất: Lọc dị ứng 100% (1 chuyển động GPU êm ái, tôn trọng reduced-motion) */}
+                <motion.span
+                  animate={shouldReduceMotion ? undefined : { y: [0, -5, 0], rotate: [10, 14, 10] }}
+                  transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
+                  className="stamp absolute -top-4 -right-3 z-30 flex h-19 w-19 items-center justify-center p-2 text-center text-[10px] leading-tight font-black text-white shadow-lg sm:h-21 sm:w-21 sm:text-[11px]"
+                  style={{ backgroundColor: heroEditorial.stampBg }}
+                >
+                  Lọc dị ứng 100%
+                </motion.span>
+
+                {/* 1 badge giá ngân sách gọn đẹp ở góc dưới trái */}
+                <div className="absolute bottom-0 left-3 z-30 inline-flex items-center gap-2 rounded-full border border-white/90 bg-[#FFF9F2] px-4 py-2 text-xs font-black text-[#14433D] shadow-[0_14px_30px_-8px_rgba(0,0,0,0.4)] sm:text-sm">
+                  <span className="h-2 w-2 rounded-full bg-[#15803D]" aria-hidden="true" />
+                  <span className="tabular-nums">Chỉ từ {formatVnd(25000)}</span>
+                </div>
               </div>
             </motion.div>
           </div>
@@ -491,14 +428,14 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* OLIPOP COLLECTIONS CAROUSEL: Không tự chạy, điều hướng trái/phải mượt, hover hiện đầy đủ ảnh & giá */}
+      {/* OLIPOP COLLECTIONS CAROUSEL: Điều hướng trái/phải mượt, luôn hiện giá & khung ảnh bo góc sắc nét */}
       <section id="bo-loc-trang-chu" className="mx-auto max-w-7xl space-y-6 px-4 py-14">
         <div className="flex flex-col items-center space-y-3 text-center">
           <h2 className="font-display text-3xl font-black text-forest md:text-5xl">
             Gợi ý an toàn khớp túi tiền
           </h2>
 
-          {/* Pill tabs phân loại & ẩm thực căn giữa chuẩn Olipop với sliding pill mượt */}
+          {/* Pill tabs phân loại & ẩm thực căn giữa với sliding pill mượt */}
           <div
             className="flex flex-wrap items-center justify-center gap-2 pt-1"
             role="group"
@@ -553,53 +490,70 @@ export function HomePage() {
             })}
           </div>
 
-          <p className="text-xs font-bold text-sage sm:text-sm">
+          <p className="text-xs font-semibold text-sage sm:text-sm">
             {loading
               ? 'Đang lọc thực đơn an toàn theo hồ sơ…'
-              : `${dishes.length} món an toàn theo hồ sơ • Bấm mũi tên trái/phải để xem và di chuột vào món để xem giá & công thức.`}
+              : `${dishes.length} món an toàn theo hồ sơ • Bấm mũi tên trái/phải để xem nhanh giá và công thức.`}
           </p>
         </div>
 
-        {/* Carousel tĩnh có nút ← / → giống Olipop (hoặc lỗi / loading / rỗng) */}
+        {/* Carousel tĩnh có nút ← / → (hoặc lỗi / loading + cold-start / rỗng) */}
         {loadError ? (
           <div
             role="alert"
-            className="mx-auto flex max-w-2xl flex-col items-center gap-3 rounded-2xl border border-health-danger-border bg-health-danger-bg px-4 py-6 text-center text-sm font-bold text-health-danger"
+            className="mx-auto flex max-w-2xl flex-col items-center gap-3.5 rounded-3xl border border-health-danger-border bg-health-danger-bg px-6 py-7 text-center text-sm font-semibold text-health-danger"
           >
-            <p>{loadError}</p>
+            <p className="max-w-lg leading-relaxed">{loadError}</p>
             <button
               type="button"
-              onClick={() => setReloadTick((t) => t + 1)}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-health-danger px-5 py-2 text-xs font-extrabold text-white transition hover:opacity-90"
+              onClick={() => {
+                setLoadError('');
+                setReloadTick((t) => t + 1);
+              }}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full bg-health-danger px-5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:opacity-90"
             >
               <RotateCcw className="h-4 w-4" /> Thử lại
             </button>
           </div>
         ) : loading ? (
-          <div
-            aria-label="Đang tải danh sách món ăn"
-            className="flex justify-center gap-6 overflow-hidden px-8 py-4"
-          >
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div
-                key={i}
-                className="flex w-52 shrink-0 flex-col items-center gap-3"
+          <div className="space-y-4">
+            <div
+              aria-label="Đang tải danh sách món ăn"
+              className="flex justify-center gap-6 overflow-hidden px-8 py-4"
+            >
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="flex w-54 shrink-0 flex-col gap-3"
+                >
+                  <div className="skeleton-shimmer h-54 w-54 rounded-3xl" />
+                  <div className="skeleton-shimmer h-4 w-36 rounded-full" />
+                  <div className="skeleton-shimmer h-3 w-24 rounded-full" />
+                  <div className="skeleton-shimmer h-3 w-28 rounded-full" />
+                </div>
+              ))}
+            </div>
+            {slowLoading && (
+              <p
+                role="status"
+                className="mx-auto flex w-fit items-center gap-2 rounded-full border border-sand-border px-4 py-2 text-center text-xs font-semibold text-sage"
+                style={{ backgroundColor: 'var(--surface-subtle)' }}
               >
-                <div className="skeleton-shimmer h-44 w-44 rounded-full" />
-                <div className="skeleton-shimmer h-4 w-32 rounded-full" />
-                <div className="skeleton-shimmer h-3 w-24 rounded-full" />
-                <div className="skeleton-shimmer h-3 w-28 rounded-full" />
-              </div>
-            ))}
+                <Clock className="h-3.5 w-3.5 shrink-0 text-forest" />
+                <span>
+                  Máy chủ miễn phí đang đánh thức (có thể mất ~30–60 giây ở lần truy cập đầu tiên)…
+                </span>
+              </p>
+            )}
           </div>
         ) : dishes.length === 0 ? (
-          <div className="mx-auto flex max-w-xl flex-col items-center gap-3 rounded-2xl border border-dashed border-sand-border bg-white p-10 text-center text-sm text-sage">
+          <div className="surface-card mx-auto flex max-w-xl flex-col items-center gap-3 border-dashed p-10 text-center text-sm text-sage">
             <p>Không có món an toàn nào khớp phân loại này.</p>
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-full border-2 border-forest bg-white px-5 py-2 text-xs font-extrabold text-forest transition hover:bg-forest hover:text-white"
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border-2 border-forest bg-white px-5 py-2 text-xs font-extrabold text-forest transition hover:bg-forest hover:text-white"
               >
                 <RotateCcw className="h-4 w-4" /> Xem lại tất cả món
               </button>
@@ -616,12 +570,12 @@ export function HomePage() {
                 transition={SPRING_CTA}
                 onClick={() => scrollCarousel(-1)}
                 aria-label="Xem các món trước"
-                className="absolute top-24 left-1 z-20 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-forest/20 bg-white text-forest shadow-md transition-colors hover:bg-forest hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest sm:left-2"
+                className="absolute top-24 left-1 z-20 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-sand-border bg-white text-forest shadow-md transition-colors hover:border-forest hover:bg-forest hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest sm:left-2"
               >
                 <ChevronLeft className="h-5 w-5" />
               </motion.button>
 
-              {/* Dải món ăn cuộn ngang thủ công (không tự xoay) */}
+              {/* Dải món ăn cuộn ngang thủ công */}
               <div
                 ref={carouselRef}
                 className="flex items-start gap-6 overflow-x-auto scroll-smooth px-12 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -639,7 +593,7 @@ export function HomePage() {
                 transition={SPRING_CTA}
                 onClick={() => scrollCarousel(1)}
                 aria-label="Xem các món tiếp theo"
-                className="absolute top-24 right-1 z-20 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-forest/20 bg-white text-forest shadow-md transition-colors hover:bg-forest hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest sm:right-2"
+                className="absolute top-24 right-1 z-20 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-sand-border bg-white text-forest shadow-md transition-colors hover:border-forest hover:bg-forest hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest sm:right-2"
               >
                 <ChevronRight className="h-5 w-5" />
               </motion.button>
@@ -648,7 +602,7 @@ export function HomePage() {
             <div className="text-center">
               <Link
                 to="/explore"
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-full border-2 border-forest bg-white px-6 py-2.5 text-sm font-extrabold text-forest transition hover:bg-forest hover:text-white"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-full border-2 border-forest bg-white px-6 py-2.5 text-sm font-extrabold text-forest transition hover:bg-forest hover:text-white"
               >
                 Khám phá &amp; lọc đầy đủ {dishes.length} món <ArrowRight className="h-4 w-4" />
               </Link>
@@ -657,97 +611,148 @@ export function HomePage() {
         )}
       </section>
 
-      {/* Cách hoạt động: Chọn món trong 3 bước */}
+      {/* Cách hoạt động: Chọn món trong 3 bước (dùng .surface-card đồng bộ Light & Dark) */}
       <motion.section
-        initial={shouldReduceMotion ? false : { opacity: 0, y: 28 }}
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.45, ease: EASE_OUT }}
-        className="border-y border-sand-border bg-white py-14"
+        className="border-y border-sand-border py-16"
+        style={{ backgroundColor: 'var(--surface-subtle)' }}
       >
         <div className="mx-auto max-w-6xl px-4">
-          <h2 className="font-display text-center text-3xl font-black text-forest md:text-4xl">
-            Chọn món trong 3 bước
-          </h2>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
+          <div className="mx-auto max-w-xl text-center">
+            <h2 className="font-display text-3xl font-black text-forest md:text-4xl">
+              Chọn món trong 3 bước
+            </h2>
+            <p className="mt-2 text-sm text-sage">
+              Từ ngân sách hiện có đến mâm cơm an toàn, gói gọn trong vài giây thao tác.
+            </p>
+          </div>
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
             {STEPS.map((s, idx) => (
               <motion.div
                 key={s.title}
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 20 }}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                whileHover={shouldReduceMotion ? undefined : { y: -5, scale: 1.015 }}
+                whileHover={shouldReduceMotion ? undefined : { y: -4 }}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{
                   ...SPRING_CARD,
                   opacity: { duration: 0.36, delay: shouldReduceMotion ? 0 : Math.min(idx * 0.08, 0.24), ease: EASE_OUT },
                   y: { duration: 0.36, delay: shouldReduceMotion ? 0 : Math.min(idx * 0.08, 0.24), ease: EASE_OUT },
                 }}
-                className={`group rounded-2xl p-6 shadow-2xs transition-shadow duration-200 hover:shadow-md ${s.bg}`}
+                className="surface-card surface-card-interactive group flex flex-col p-7"
               >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-forest text-white transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6 motion-reduce:transition-none">
+                <div className="flex items-center justify-between gap-3">
+                  <span
+                    className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-sand-border text-forest transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none ${s.badgeBg}`}
+                  >
                     <s.Icon className="h-5 w-5" />
                   </span>
-                  <span className="font-display text-4xl font-black text-forest/30" aria-hidden="true">0{idx + 1}</span>
+                  <span
+                    className="heading-ui rounded-full border border-sand-border px-3 py-1 text-xs tabular-nums text-sage"
+                    style={{ backgroundColor: 'var(--surface-subtle)' }}
+                  >
+                    Bước 0{idx + 1}
+                  </span>
                 </div>
-                <h3 className="mt-4 text-lg font-extrabold text-forest">{s.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-sage">{s.text}</p>
+                <h3 className="heading-ui mt-5 text-lg text-forest">{s.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-sage">{s.text}</p>
               </motion.div>
             ))}
           </div>
         </div>
       </motion.section>
 
-      {/* OLIPOP SECTION 1: Press Quote & Pop-Art Stars/Confetti (ảnh 1 Olipop) */}
+      {/* PRESS QUOTE EDITORIAL: Bề mặt thích ứng đẹp & tương phản AA trên cả Light và Dark Mode */}
       <motion.section
         aria-label="Cảm nhận cộng đồng"
         initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.25 }}
         transition={{ duration: 0.45, ease: EASE_OUT }}
-        className="relative overflow-hidden py-16 text-center text-white transition-colors duration-500 md:py-22"
-        style={{ backgroundColor: '#007B66' }}
+        className={`relative overflow-hidden py-16 text-center transition-colors duration-500 md:py-22 ${
+          isDark ? 'border-b border-sand-border text-[#EAF6F2]' : 'text-white'
+        }`}
+        style={{
+          backgroundColor: isDark ? '#102421' : '#0B5D51',
+        }}
       >
-        {/* Hạt tròn & ngôi sao Pop-art trang trí 2 bên giống Olipop */}
+        {/* Điểm nhấn Pop-Art tinh giản, dịu mắt & hài hòa Light/Dark */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-          <span className="absolute top-6 left-[12%] h-4 w-4 rounded-full border-2 border-[#14433D] bg-[#FDE047]" />
-          <span className="absolute top-[52%] left-[8%] h-3.5 w-3.5 rounded-full border-2 border-[#14433D] bg-[#6EE7B7]" />
-          <span className="absolute bottom-7 left-[10%] h-5 w-5 rounded-full border-2 border-[#14433D] bg-[#BFDBFE]" />
-          <span className="absolute top-7 right-[13%] h-3.5 w-3.5 rounded-full border-2 border-[#14433D] bg-[#FB923C]" />
-          <span className="absolute top-[22%] right-[9%] h-5 w-5 rounded-full border-2 border-[#14433D] bg-[#60A5FA]" />
-          <span className="absolute right-[11%] bottom-8 h-4 w-4 rounded-full border-2 border-[#14433D] bg-[#FDE047]" />
-          <SparkleBurst className="absolute top-4 left-[18%] h-7 w-7 opacity-95" color="#FF6B9D" />
-          <SparkleBurst className="absolute right-[15%] bottom-6 h-7 w-7 opacity-95" color="#FF6B9D" />
+          <div
+            className="absolute inset-0"
+            style={{
+              background: isDark
+                ? 'radial-gradient(circle at 50% 0%, rgba(140, 211, 193, 0.14), transparent 65%)'
+                : 'radial-gradient(circle at 50% 0%, rgba(166, 236, 98, 0.16), transparent 65%)',
+            }}
+          />
+          <span
+            className="absolute top-7 left-[12%] h-3 w-3 rounded-full"
+            style={{ backgroundColor: isDark ? 'rgba(253, 224, 71, 0.55)' : '#FDE047' }}
+          />
+          <span
+            className="absolute bottom-8 left-[9%] h-3.5 w-3.5 rounded-full"
+            style={{ backgroundColor: isDark ? 'rgba(110, 231, 183, 0.45)' : '#6EE7B7' }}
+          />
+          <span
+            className="absolute top-9 right-[11%] h-3.5 w-3.5 rounded-full"
+            style={{ backgroundColor: isDark ? 'rgba(251, 146, 60, 0.5)' : '#FDBA74' }}
+          />
+          <span
+            className="absolute right-[13%] bottom-9 h-3 w-3 rounded-full"
+            style={{ backgroundColor: isDark ? 'rgba(244, 114, 182, 0.5)' : '#F9A8D4' }}
+          />
+          <SparkleBurst
+            className="absolute top-5 left-[18%] h-6 w-6 opacity-85"
+            color={isDark ? '#8CD3C1' : '#A6EC62'}
+          />
+          <SparkleBurst
+            className="absolute right-[17%] bottom-6 h-6 w-6 opacity-85"
+            color={isDark ? '#F9A8D4' : '#FDE047'}
+          />
         </div>
 
         <div className="relative z-10 mx-auto max-w-3xl space-y-5 px-4">
-          <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-black tracking-wider text-white/80 uppercase">
+          <div
+            className={`flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-extrabold tracking-wider uppercase ${
+              isDark ? 'text-[#9ABCB5]' : 'text-white/80'
+            }`}
+          >
             <span>Bếp Nhà Culinova</span>
-            <span className="font-display text-sm italic normal-case">Sức Khỏe &amp; Đời Sống</span>
+            <span>Sức Khỏe &amp; Đời Sống</span>
             <span>Sinh Viên Tiết Kiệm</span>
             <span>Eat Clean VN</span>
           </div>
-          <blockquote className="font-display text-2xl leading-snug font-black text-white sm:text-3xl md:text-4xl">
+          <blockquote
+            className={`font-display text-2xl leading-snug font-black sm:text-3xl md:text-4xl ${
+              isDark ? 'text-[#EAF6F2]' : 'text-white'
+            }`}
+          >
             “Ăn ngon, vừa túi tiền mà không còn lo dị ứng — mỗi bữa ăn đều nhẹ nhàng như mở hộp quà.”
           </blockquote>
         </div>
       </motion.section>
 
-      {/* OLIPOP SECTION 2: Nguyên liệu thật & tia nắng Pop-Art (ảnh 3 Olipop) */}
+      {/* NGUYÊN LIỆU THẬT: CTA tương phản cao theo var(--cta-bg)/var(--cta-ink), vòng conic dịu đẹp trong Dark Mode */}
       <motion.section
         aria-label="Nguyên liệu thật minh bạch"
         initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.45, ease: EASE_OUT }}
-        className="overflow-hidden py-14 transition-colors duration-500 md:py-20"
+        className={`overflow-hidden py-16 transition-colors duration-500 md:py-20 ${
+          isDark ? 'border-b border-sand-border' : ''
+        }`}
         style={{
-          backgroundColor: resolvedColorMode === 'dark' ? '#2A181F' : '#F8B4B4',
+          backgroundColor: isDark ? '#1B161D' : '#FCE5DC',
         }}
       >
         <div className="mx-auto grid max-w-5xl items-center gap-10 px-6 md:grid-cols-2">
           <div className="space-y-4">
-            <h2 className="font-display text-3xl leading-[1.1] font-black text-forest md:text-5xl">
+            <h2 className="font-display text-3xl leading-[1.08] font-black text-forest md:text-5xl">
               Nguyên liệu thật.
               <br />
               Minh bạch từng gam.
@@ -755,28 +760,36 @@ export function HomePage() {
             <p className="max-w-md text-sm leading-relaxed text-forest/85 sm:text-base">
               Mỗi công thức trên Culinova đều tách chi tiết từng nguyên liệu, giá tham khảo thực tế và nhãn dị ứng — giúp bạn chủ động tự nấu tiết kiệm hoặc đóng góp công thức mới.
             </p>
-            <div className="pt-1">
+            <div className="pt-2">
               <Link
                 to="/contribute"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#14433D] px-6 py-3 text-sm font-extrabold text-white shadow-md transition hover:scale-[1.02] hover:bg-[#0E302C]"
+                style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-ink)' }}
+                className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-6 py-3 text-sm font-extrabold shadow-md transition-transform duration-200 hover:scale-[1.02] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
+                  isDark ? 'border border-transparent' : 'border border-forest/20'
+                }`}
               >
                 Khám phá nguyên liệu &amp; Đóng góp <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </div>
 
-          {/* Ảnh tròn món ăn kèm vòng tia nắng Pop-art giống Olipop */}
+          {/* Ảnh tròn món ăn kèm vòng tia nắng Pop-Art dịu mắt ở Dark Mode */}
           <div className="flex justify-center">
             <motion.div
-              whileHover={shouldReduceMotion ? undefined : { scale: 1.03, rotate: 2 }}
+              whileHover={shouldReduceMotion ? undefined : { scale: 1.03 }}
               transition={SPRING_CARD}
-              className="relative flex h-72 w-72 items-center justify-center rounded-full border-4 border-[#14433D] p-5 shadow-xl sm:h-80 sm:w-80"
+              className={`relative flex h-72 w-72 items-center justify-center rounded-full border-2 p-5 shadow-xl sm:h-80 sm:w-80 ${
+                isDark ? 'border-sand-border' : 'border-forest/25'
+              }`}
               style={{
-                background:
-                  'conic-gradient(from 0deg, #FDE047 0 22deg, #14433D 22deg 23deg, #60A5FA 23deg 58deg, #14433D 58deg 59deg, #F9A8D4 59deg 92deg, #14433D 92deg 93deg, #34D399 93deg 130deg, #14433D 130deg 131deg, #FB923C 131deg 165deg, #14433D 165deg 166deg, #FDE047 166deg 205deg, #14433D 205deg 206deg, #60A5FA 206deg 245deg, #14433D 245deg 246deg, #F9A8D4 246deg 288deg, #14433D 288deg 289deg, #34D399 289deg 325deg, #14433D 325deg 326deg, #FB923C 326deg 359deg, #14433D 359deg 360deg)',
+                background: isDark ? DARK_SUNBURST_GRADIENT : LIGHT_SUNBURST_GRADIENT,
               }}
             >
-              <div className="h-full w-full overflow-hidden rounded-full border-4 border-white bg-white shadow-inner">
+              <div
+                className={`h-full w-full overflow-hidden rounded-full border-4 shadow-inner ${
+                  isDark ? 'border-[#162624] bg-[#162624]' : 'border-white bg-white'
+                }`}
+              >
                 <img
                   src="/images/dishes/bun-cha.jpg"
                   alt="Bún chả Hà Nội nguyên liệu tươi ngon"
@@ -784,11 +797,11 @@ export function HomePage() {
                 />
               </div>
               <motion.span
-                animate={shouldReduceMotion ? undefined : { rotate: [12, 17, 12], y: [0, -3, 0] }}
-                transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-                className="stamp absolute -right-2 -bottom-2 flex h-18 w-18 items-center justify-center bg-[#007B66] p-1 text-center text-[11px] leading-tight font-black text-white shadow-md"
+                animate={shouldReduceMotion ? undefined : { rotate: [10, 15, 10], y: [0, -3, 0] }}
+                transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
+                className="stamp absolute -right-2 -bottom-2 flex h-18 w-18 items-center justify-center bg-badge-teal p-1 text-center text-[10.5px] leading-tight font-black text-white shadow-md"
               >
-                ĐỦ GIÁ &amp; DỊ ỨNG
+                Đủ giá &amp; dị ứng
               </motion.span>
             </motion.div>
           </div>
@@ -797,11 +810,11 @@ export function HomePage() {
 
       {/* Đèn sức khỏe */}
       <motion.section
-        initial={shouldReduceMotion ? false : { opacity: 0, y: 28 }}
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.45, ease: EASE_OUT }}
-        className="bg-cream pt-14 pb-10"
+        className="bg-cream pt-16 pb-12"
       >
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 md:grid-cols-2">
           <div>
@@ -813,7 +826,7 @@ export function HomePage() {
             </p>
             <Link
               to="/health-profile"
-              className="mt-5 inline-flex min-h-[42px] items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-forest-deep"
+              className="mt-6 inline-flex min-h-[42px] items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-forest-deep"
             >
               Thiết lập Hồ sơ sức khỏe <ArrowRight className="h-4 w-4" />
             </Link>
@@ -822,18 +835,19 @@ export function HomePage() {
             {HEALTH_LIGHTS.map((item, idx) => (
               <motion.div
                 key={item.label}
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                whileHover={shouldReduceMotion ? undefined : { y: -3, scale: 1.01 }}
+                whileHover={shouldReduceMotion ? undefined : { y: -2 }}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{
                   ...SPRING_CARD,
                   opacity: { duration: 0.34, delay: shouldReduceMotion ? 0 : Math.min(idx * 0.08, 0.24), ease: EASE_OUT },
                   y: { duration: 0.34, delay: shouldReduceMotion ? 0 : Math.min(idx * 0.08, 0.24), ease: EASE_OUT },
                 }}
-                className={`rounded-2xl border p-4 shadow-2xs transition-shadow duration-200 hover:shadow-sm ${item.className}`}
+                className={`rounded-2xl border p-4 text-sm shadow-2xs transition-shadow duration-200 hover:shadow-sm ${item.className}`}
               >
-                <b>{item.label}</b> — {item.description}
+                <span className="heading-ui">{item.label}</span>
+                <span> — {item.description}</span>
               </motion.div>
             ))}
           </div>
